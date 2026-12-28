@@ -1,0 +1,107 @@
+package com.tiagoventura.superbeatmaker.core
+
+import kotlin.math.roundToInt
+
+const val SR = 44100
+const val STEPS_PER_BEAT = 4
+const val STEPS_PER_BAR = 16
+const val TRACK_COUNT = 12
+
+/** Áudio estéreo intercalado de 16 bits a 44,1 kHz. */
+class Pcm(val data: ShortArray) {
+    val frames: Int get() = data.size / 2
+}
+
+data class Clip(
+    val id: Long,
+    val sampleId: String,
+    val track: Int,
+    /** Posição e duração em semicolcheias (16 por compasso). */
+    val start: Int,
+    val length: Int,
+    /** Avanço dentro do sample, também em semicolcheias. */
+    val offset: Int = 0,
+    val gain: Float = 1f,
+) {
+    val end: Int get() = start + length
+}
+
+data class Track(val volume: Float = 0.8f, val pan: Float = 0f, val muted: Boolean = false, val solo: Boolean = false)
+
+data class Project(
+    val name: String = "",
+    val bpm: Int = 120,
+    /** Meios-tons em relação a Lá menor (-5..6). */
+    val key: Int = 0,
+    val tracks: List<Track> = List(TRACK_COUNT) { Track() },
+    val clips: List<Clip> = emptyList(),
+    val nextId: Long = 1,
+) {
+    val endStep: Int get() = clips.maxOfOrNull { it.end } ?: 0
+    /** Fim da música arredondado ao compasso. */
+    val endBarStep: Int get() = ((endStep + STEPS_PER_BAR - 1) / STEPS_PER_BAR) * STEPS_PER_BAR
+}
+
+fun framesPerStep(bpm: Int): Double = SR * 60.0 / bpm / STEPS_PER_BEAT
+fun stepToFrame(step: Int, bpm: Int): Long = Math.round(step * framesPerStep(bpm))
+
+/** Operações sobre a timeline. Devolvem sempre um projeto novo, o que torna o "anular" trivial. */
+object Edit {
+    /** Coloca [clip], cortando o que estiver por baixo na mesma pista. */
+    fun place(p: Project, clip: Clip): Project {
+        val c = clip.copy(
+            track = clip.track.coerceIn(0, p.tracks.size - 1),
+            start = clip.start.coerceAtLeast(0),
+            length = clip.length.coerceAtLeast(1),
+        )
+        var next = p.nextId
+        val out = ArrayList<Clip>()
+        for (o in p.clips) {
+            if (o.id == c.id) continue
+            if (o.track != c.track || o.end <= c.start || o.start >= c.end) { out += o; continue }
+            val left = c.start - o.start
+            val right = o.end - c.end
+            if (left > 0) out += o.copy(length = left)
+            if (right > 0) {
+                val cut = c.end - o.start
+                val id = if (left > 0) next++ else o.id
+                out += o.copy(id = id, start = c.end, length = right, offset = o.offset + cut)
+            }
+        }
+        out += c
+        return p.copy(clips = out, nextId = next)
+    }
+
+    fun add(p: Project, sampleId: String, track: Int, start: Int, length: Int): Pair<Project, Long> {
+        val id = p.nextId
+        return place(p.copy(nextId = id + 1), Clip(id, sampleId, track, start, length)) to id
+    }
+
+    fun remove(p: Project, id: Long) = p.copy(clips = p.clips.filter { it.id != id })
+
+    fun duplicate(p: Project, id: Long): Pair<Project, Long> {
+        val c = p.clips.firstOrNull { it.id == id } ?: return p to id
+        val n = p.nextId
+        return place(p.copy(nextId = n + 1), c.copy(id = n, start = c.end)) to n
+    }
+
+    fun split(p: Project, id: Long, step: Int): Project {
+        val c = p.clips.firstOrNull { it.id == id } ?: return p
+        if (step <= c.start || step >= c.end) return p
+        val a = c.copy(length = step - c.start)
+        val b = c.copy(id = p.nextId, start = step, length = c.end - step, offset = c.offset + step - c.start)
+        return p.copy(clips = p.clips.filter { it.id != id } + a + b, nextId = p.nextId + 1)
+    }
+
+    fun update(p: Project, id: Long, f: (Clip) -> Clip) = p.copy(clips = p.clips.map { if (it.id == id) f(it) else it })
+
+    /** Primeira pista livre no intervalo pedido, ou a última se estiverem todas ocupadas. */
+    fun freeTrack(p: Project, start: Int, length: Int): Int =
+        p.tracks.indices.firstOrNull { t -> p.clips.none { it.track == t && it.end > start && it.start < start + length } }
+            ?: (p.tracks.size - 1)
+}
+
+fun formatTime(seconds: Double): String {
+    val t = (seconds * 10).roundToInt().coerceAtLeast(0)
+    return "%d:%02d.%d".format(t / 600, t / 10 % 60, t % 10)
+}

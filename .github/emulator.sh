@@ -1,0 +1,17 @@
+#!/bin/bash
+# Instala a app no emulador, corre o percurso de teste e recolhe as capturas.
+set -x
+mkdir -p shots
+adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+R=com.tiagoventura.superbeatmaker.test/androidx.test.runner.AndroidJUnitRunner
+FAIL=0
+for t in tour search; do
+  adb logcat -c
+  adb shell am instrument -w -e class com.tiagoventura.superbeatmaker.TourTest#$t $R | tee shots/$t.txt
+  grep -q "^OK" shots/$t.txt || FAIL=1
+  adb logcat -d -s TOUR RESULT AndroidRuntime > shots/$t-log.txt
+  adb pull /sdcard/shots shots/$t; adb shell rm -rf /sdcard/shots
+done
+grep RESULT shots/search-log.txt
+exit $FAIL

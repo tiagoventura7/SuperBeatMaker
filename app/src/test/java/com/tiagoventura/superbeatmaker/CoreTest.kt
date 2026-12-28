@@ -1,0 +1,41 @@
+package com.tiagoventura.superbeatmaker
+
+import com.tiagoventura.superbeatmaker.core.*
+import org.junit.Assert.*
+import org.junit.Test
+import kotlin.math.abs
+
+class CoreTest {
+    @Test fun placingCutsWhatIsUnderneath() {
+        var p = Edit.add(Project(), "a", 0, 0, 64).first
+        p = Edit.add(p, "b", 0, 16, 16).first
+        val c = p.clips.sortedBy { it.start }
+        assertEquals(listOf(0 to 16, 16 to 16, 32 to 32), c.map { it.start to it.length })
+        assertEquals(32, c[2].offset); assertEquals(3, c.map { it.id }.toSet().size)
+        assertEquals(2, Edit.add(p, "c", 1, 0, 16).first.clips.count { it.start == 0 })
+    }
+    @Test fun splitKeepsSoundInPlace() {
+        val (p, id) = Edit.add(Project(), "a", 2, 8, 32)
+        val s = Edit.split(p, id, 20).clips.sortedBy { it.start }
+        assertEquals(listOf(12, 20), s.map { it.length }); assertEquals(12, s[1].offset)
+    }
+    @Test fun everyBuiltinFillsItsLengthAndIsAudible() {
+        for (b in Library.all) {
+            val p = Library.render(b, 97, 3)
+            assertEquals(b.id, stepToFrame(b.steps, 97).toInt(), p.frames)
+            assertTrue(b.id, p.data.any { abs(it.toInt()) > 3000 })
+        }
+    }
+    @Test fun demoOnlyUsesExistingSounds() = assertTrue(Library.demo().clips.all { Library[it.sampleId] != null })
+    @Test fun stretchGivesExactLength() {
+        val s = Library.render(Library["dr-house"]!!, 100, 0)
+        assertEquals(123456, Stretch.toFrames(s, 123456).frames)
+    }
+    @Test fun tempoIsDetected() {
+        val p = Edit.add(Project(bpm = 112), "dr-house", 0, 0, 128).first
+        val a = Arrangement.compile(p) { val b = Library[it]!!; Voice(Library.render(b, 112, 0), b.steps, b.loops) }
+        val f = FloatArray(a.endFrame.toInt() * 2); Mixer.mix(a, TrackGains(p.tracks), 0, a.endFrame.toInt(), f)
+        assertEquals(112.0, Tempo.detect(FloatArray(f.size / 2) { f[2 * it] })!!, 0.3)
+    }
+    @Test fun projectSurvivesJson() { val p = Library.demo().copy(bpm = 93, key = -2); assertEquals(p, Json.project(org.json.JSONObject(Json.project(p).toString()))) }
+}

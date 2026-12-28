@@ -1,0 +1,135 @@
+package com.tiagoventura.superbeatmaker.ui
+
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.tiagoventura.superbeatmaker.*
+import com.tiagoventura.superbeatmaker.net.Hit
+import com.tiagoventura.superbeatmaker.net.Net
+import com.tiagoventura.superbeatmaker.net.Source
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+fun SearchScreen(vm: Studio) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    var library by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) vm.importFile(u) }
+    val back = { if (vm.folder != null && !library) vm.closeFolder() else vm.screen = Screen.STUDIO }
+    BackHandler { back() }
+    val go = { keyboard?.hide(); library = false; vm.search() }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.background(Ink.panel).padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBtn(Ic.back, tr("Voltar", "Back")) { back() }
+                OutlinedTextField(vm.query, { vm.query = it }, Modifier.weight(1f).semantics { contentDescription = tr("Texto a pesquisar", "Search text") }, singleLine = true, shape = RoundedCornerShape(12.dp),
+                    placeholder = { Text(if (vm.source == Source.LINK) tr("Colar endereço", "Paste address") else tr("Música, artista ou vídeo", "Song, artist or video"), color = Ink.dim, maxLines = 1) },
+                    trailingIcon = { if (vm.query.isNotEmpty()) IconBtn(Ic.close, tr("Limpar", "Clear"), tint = Ink.dim) { vm.query = "" } },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { go() }))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Ink.accent).clickable { go() }.semantics { contentDescription = tr("Iniciar pesquisa", "Start search") }, Alignment.Center) { Icon(Ic.search, null, tint = Ink.onAccent) }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp)) {
+                Source.entries.forEach { s -> Chip(s.label, !library && vm.source == s) { library = false; vm.pick(s) } }
+                Chip(tr("Transferidos", "Downloaded") + if (vm.media.isEmpty()) "" else " ${vm.media.size}", library) { library = true }
+                Chip(tr("Ficheiro do telemóvel", "File from phone")) { picker.launch(arrayOf("audio/*", "video/*")) }
+            }
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Transferências que não estão visíveis na lista atual.
+            val shown = if (library) emptySet() else vm.hits.map { it.key }.toSet()
+            items(vm.downloads.values.filter { it.key !in shown }, key = { "d" + it.key }) { d -> Card { Column(Modifier.weight(1f)) { Text(d.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium); Progress(vm, d) } } }
+            if (library) {
+                if (vm.media.isEmpty()) item { Note(tr("O que transferires fica aqui, para poderes voltar a cortar.", "What you download stays here, ready to be cut again.")) }
+                items(vm.media, key = { it.id }) { m ->
+                    var sure by remember { mutableStateOf(false) }
+                    Card({ vm.openTrim(m) }) {
+                        Column(Modifier.weight(1f)) {
+                            Text(m.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                            Text(listOf(m.author, clock(m.seconds.toInt()), "${m.bytes / 1_000_000} MB").filter { it.isNotBlank() }.joinToString("  ·  "), color = Ink.dim, fontSize = 13.sp)
+                        }
+                        if (sure) Chip(tr("Apagar?", "Delete?"), true) { vm.deleteMedia(m) } else IconBtn(Ic.delete, tr("Apagar", "Delete"), tint = Ink.dim) { sure = true }
+                    }
+                }
+            } else {
+                vm.folder?.let { f -> item { Text(f.title, fontWeight = FontWeight.Bold, fontSize = 17.sp) } }
+                vm.searching?.let { s -> item { Row(Modifier.fillMaxWidth().padding(vertical = 28.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 3.dp); Text(s, color = Ink.dim) } } }
+                vm.searchError?.let { e -> item { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Note(e); MainButton(tr("Tentar outra vez", "Try again"), solid = false) { val f = vm.folder; if (f != null) vm.openFolder(f) else go() } } } }
+                if (vm.searching == null && vm.searchError == null && vm.hits.isEmpty()) item { Note(if (vm.searched) tr("Nada encontrado. Experimenta outras palavras ou outra fonte.", "Nothing found. Try other words or another source.") else vm.source.hint) }
+                items(vm.hits, key = { it.key }) { h -> HitRow(vm, h) }
+                if (vm.hits.isNotEmpty() && vm.folder == null) item { Note(vm.source.hint) }
+            }
+        }
+    }
+}
+
+@Composable private fun Note(t: String) = Text(t, Modifier.padding(8.dp), color = Ink.dim, fontSize = 14.sp)
+@Composable private fun Card(click: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) =
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Ink.panel).then(if (click != null) Modifier.clickable(onClick = click) else Modifier).padding(10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically, content)
+
+@Composable private fun Progress(vm: Studio, d: Dl) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(d.status + if (d.progress > 0) "  ${(d.progress * 100).toInt()}%" else "", color = Ink.dim, fontSize = 13.sp)
+            if (d.progress > 0) LinearProgressIndicator({ d.progress }, Modifier.fillMaxWidth().padding(top = 4.dp)) else LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+        }
+        IconBtn(Ic.close, tr("Cancelar", "Cancel"), tint = Ink.dim) { vm.cancelDownload(d.key) }
+    }
+}
+
+@Composable private fun HitRow(vm: Studio, h: Hit) {
+    val d = vm.downloads[h.key]; val have = vm.media.any { it.key == h.key }
+    val act = { if (h.folder != null) vm.openFolder(h) else if (d == null) vm.download(h) }
+    Card(act) {
+        Thumb(h.thumb)
+        Column(Modifier.weight(1f)) {
+            Text(h.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 19.sp)
+            if (d != null) Progress(vm, d)
+            else Text(listOf(h.author, if (h.seconds > 0) clock(h.seconds) else "", h.license.orEmpty()).filter { it.isNotBlank() }.joinToString("  ·  "), color = Ink.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (d == null) Icon(if (h.folder != null) Ic.folder else if (have) Ic.cut else Ic.download, if (h.folder != null) tr("Abrir", "Open") else if (have) tr("Cortar", "Cut") else tr("Transferir", "Download"), Modifier.padding(end = 6.dp).size(26.dp), tint = Ink.accent)
+    }
+}
+
+private val thumbs = LruCache<String, ImageBitmap>(80)
+@Composable private fun Thumb(url: String?) {
+    val img by produceState(url?.let { thumbs.get(it) }, url) {
+        if (value == null && url != null) value = withContext(Dispatchers.IO) { runCatching {
+            val c = Net.open(url); val b = try { c.inputStream.readBytes() } finally { c.disconnect() }
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(b, 0, b.size, o)
+            BitmapFactory.decodeByteArray(b, 0, b.size, BitmapFactory.Options().apply { inSampleSize = (o.outWidth / 240).coerceAtLeast(1) })?.asImageBitmap()?.also { thumbs.put(url, it) }
+        }.getOrNull() }
+    }
+    Box(Modifier.size(84.dp, 54.dp).clip(RoundedCornerShape(8.dp)).background(Ink.raised), Alignment.Center) {
+        img?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Icon(Ic.wave, null, tint = Ink.line)
+    }
+}
