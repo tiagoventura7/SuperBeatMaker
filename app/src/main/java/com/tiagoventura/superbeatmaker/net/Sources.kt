@@ -31,7 +31,7 @@ data class Hit(
 class Remote(val url: String, val headers: Map<String, String>, val hls: Boolean = false)
 
 object Net {
-    private const val UA = "SuperBeatMaker/0.2 (Android; github.com/tiagoventura7/SuperBeatMaker)"
+    private const val UA = "SuperBeatMaker/0.4 (Android; github.com/tiagoventura7/SuperBeatMaker)"
 
     fun open(url: String): HttpURLConnection {
         var u = URL(url)

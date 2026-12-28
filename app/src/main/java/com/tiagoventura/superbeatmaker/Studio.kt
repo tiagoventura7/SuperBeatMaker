@@ -63,9 +63,13 @@ class Studio(app: Application) : AndroidViewModel(app) {
     var selected by mutableStateOf<Long?>(null)
     var playing by mutableStateOf(false); private set
     var looping by mutableStateOf(false); private set
-    /** Zona de repetição em semicolcheias; nula repete a música toda. */
+    /** Parte do tempo selecionada, em semicolcheias. Com a repetição ligada, é ela que se repete. */
     var region by mutableStateOf<IntRange?>(null); private set
     var cursor by mutableStateOf(0); private set
+    /** Sobe a cada salto, mesmo para o mesmo sítio, para a vista acompanhar. */
+    var jumps by mutableStateOf(0); private set
+    /** Posição do cursor enquanto o dedo o arrasta. */
+    var scrub by mutableStateOf<Float?>(null)
     var previewing by mutableStateOf<String?>(null); private set
     var message by mutableStateOf<String?>(null)
     var drag by mutableStateOf<Drag?>(null)
@@ -86,7 +90,7 @@ class Studio(app: Application) : AndroidViewModel(app) {
     private var saver: Job? = null
 
     init {
-        player.onStop = { viewModelScope.launch { playing = false; cursor = 0 } }
+        player.onStop = { viewModelScope.launch { playing = false; cursor = 0; jumps++ } }
         player.onPreviewEnd = { viewModelScope.launch { previewing = null } }
         sync(1.0)
     }
@@ -165,6 +169,10 @@ class Studio(app: Application) : AndroidViewModel(app) {
     fun drop(t: Tile, track: Int, step: Int) { val (p, id) = Edit.add(project, t.id, track, step, t.steps); commit(p); selected = id }
     fun move(id: Long, track: Int, start: Int) { val c = project.clips.firstOrNull { it.id == id } ?: return; if (c.track != track || c.start != start) commit(Edit.place(project, c.copy(track = track, start = start))) }
     fun resize(id: Long, len: Int) { val c = project.clips.firstOrNull { it.id == id } ?: return; if (c.length != len) commit(Edit.place(project, c.copy(length = len))) }
+    /** Duração do loop de um som, ou nula se só toca uma vez. */
+    private fun loopOf(id: String): Int? = Library[id]?.let { if (it.loops) it.steps else null } ?: mine.firstOrNull { it.id == id }?.steps?.takeIf { it > 0 }
+    fun trimmed(id: Long, start: Int) = project.clips.firstOrNull { it.id == id }?.let { c -> Edit.trimStart(project, id, start, loopOf(c.sampleId)) }
+    fun trimStart(id: Long, start: Int) { trimmed(id, start)?.let { commit(it) } }
     fun delete(id: Long) = commit(Edit.remove(project, id))
     fun duplicate(id: Long) { val (p, n) = Edit.duplicate(project, id); commit(p); selected = n }
     fun splitAtCursor(id: Long) {
@@ -189,12 +197,17 @@ class Studio(app: Application) : AndroidViewModel(app) {
         stopPreview()
         val f = player.heard
         if (looping && region != null) { val r = region!!; val s = cursorStep(); if (s !in r) player.seek(stepToFrame(r.first, project.bpm)) }
-        else if (f >= stepToFrame(project.endBarStep, project.bpm)) player.seek(0)
+        else if (f >= stepToFrame(project.endStep, project.bpm)) player.seek(0)
         player.play(); playing = true
     }
-    fun seek(step: Int) { cursor = step; player.seek(stepToFrame(step, project.bpm)) }
+    fun seek(step: Float) { val s = step.coerceAtLeast(0f); cursor = s.toInt(); player.seek(Math.round(s * framesPerStep(project.bpm))); jumps++ }
+    fun toStart() = seek(0f)
+    /** No fim já não há nada para tocar: a reprodução para. */
+    fun toEnd() { if (playing) toggle(); seek(project.endStep.toFloat()) }
     fun toggleLoop() { looping = !looping; updateLoop() }
-    fun loopRegion(r: IntRange?) { region = r; if (r != null) looping = true; updateLoop() }
+    fun selectRegion(r: IntRange?) { if (r == null) { if (region != null) looping = false } else selected = null; region = r; updateLoop() }
+    fun deleteRegion() { val r = region ?: return; commit(Edit.clear(project, r.first, r.last + 1)) }
+    fun repeatRegion() { val r = region ?: return; val n = r.last + 1 - r.first; commit(Edit.repeat(project, r.first, r.last + 1)); region = r.first + n..r.last + n; updateLoop() }
     fun preview(t: Tile) {
         if (previewing == t.id) { stopPreview(); return }
         previewing = t.id

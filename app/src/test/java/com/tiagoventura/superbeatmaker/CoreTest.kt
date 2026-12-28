@@ -19,6 +19,27 @@ class CoreTest {
         val s = Edit.split(p, id, 20).clips.sortedBy { it.start }
         assertEquals(listOf(12, 20), s.map { it.length }); assertEquals(12, s[1].offset)
     }
+    @Test fun trimmingTheStartKeepsTheEndAndTheSoundInPlace() {
+        val (p, id) = Edit.add(Project(), "a", 0, 16, 32)
+        var c = Edit.trimStart(p, id, 24, 32).clips[0]; assertEquals(listOf(24, 48, 8), listOf(c.start, c.end, c.offset))
+        c = Edit.trimStart(p, id, 8, 32).clips[0]; assertEquals(listOf(8, 48, 24), listOf(c.start, c.end, c.offset))
+        c = Edit.trimStart(p, id, 0, null).clips[0]; assertEquals("um som que não repete não tem nada antes do início", 16, c.start)
+    }
+    @Test fun rangeIsClearedAndRepeatedOnAllTracks() {
+        var p = Edit.add(Project(), "a", 0, 0, 64).first; p = Edit.add(p, "b", 1, 24, 16).first
+        val q = Edit.clear(p, 16, 32).clips.sortedWith(compareBy({ it.track }, { it.start }))
+        assertEquals(listOf(0 to 16, 32 to 32, 32 to 8), q.map { it.start to it.length }); assertEquals(8, q[2].offset)
+        val r = Edit.repeat(p, 16, 32); assertTrue(r.clips.any { it.track == 1 && it.start == 40 && it.length == 8 && it.offset == 0 })
+        assertEquals(r.clips.size, r.clips.map { it.id }.toSet().size); assertEquals(64, r.endStep)
+    }
+    @Test fun updateIsChosenByVersionAndProcessor() {
+        fun rel(v: String, vararg f: String) = """{"tag_name":"v$v","draft":false,"assets":[${f.joinToString(",") { """{"name":"App-$v-$it.apk","browser_download_url":"u/$v/$it","size":5,"digest":"sha256:ab"}""" }}]}"""
+        val j = "[${rel("0.10.0")},${rel("0.9.0", "arm64-v8a", "x86_64")},${rel("0.4.0", "arm64-v8a")}]"
+        val r = com.tiagoventura.superbeatmaker.net.Updater.pick(j, "0.4.0", listOf("arm64-v8a", "armeabi-v7a"))!!
+        assertEquals("0.9.0", r.version); assertEquals("u/0.9.0/arm64-v8a", r.url); assertEquals("ab", r.sha256)
+        assertNull(com.tiagoventura.superbeatmaker.net.Updater.pick(j, "0.9.0", listOf("arm64-v8a")))
+        assertTrue(com.tiagoventura.superbeatmaker.net.Updater.newer("0.10.0", "0.9.9"))
+    }
     @Test fun everyBuiltinFillsItsLengthAndIsAudible() {
         for (b in Library.all) {
             val p = Library.render(b, 97, 3)

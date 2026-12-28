@@ -93,6 +93,36 @@ object Edit {
         return p.copy(clips = p.clips.filter { it.id != id } + a + b, nextId = p.nextId + 1)
     }
 
+    /** Puxa o início do bloco sem mexer no fim. [loop] é a duração do loop, ou nula se o som não repete. */
+    fun trimStart(p: Project, id: Long, start: Int, loop: Int?): Project {
+        val c = p.clips.firstOrNull { it.id == id } ?: return p
+        val s = start.coerceIn(if (loop == null) maxOf(0, c.start - c.offset) else 0, c.end - 1)
+        val off = c.offset + s - c.start
+        return place(p, c.copy(start = s, length = c.end - s, offset = if (loop == null) off else off.mod(loop)))
+    }
+
+    /** Esvazia um intervalo em todas as pistas, cortando os blocos que o atravessam. */
+    fun clear(p: Project, from: Int, to: Int): Project {
+        var next = p.nextId; val out = ArrayList<Clip>()
+        for (c in p.clips) {
+            if (c.end <= from || c.start >= to) { out += c; continue }
+            if (c.start < from) out += c.copy(length = from - c.start)
+            if (c.end > to) out += c.copy(id = if (c.start < from) next++ else c.id, start = to, length = c.end - to, offset = c.offset + to - c.start)
+        }
+        return p.copy(clips = out, nextId = next)
+    }
+
+    /** Copia o que está num intervalo para logo a seguir. */
+    fun repeat(p: Project, from: Int, to: Int): Project {
+        var q = p
+        for (c in p.clips) {
+            val a = maxOf(c.start, from); val b = minOf(c.end, to); if (b <= a) continue
+            val id = q.nextId
+            q = place(q.copy(nextId = id + 1), c.copy(id = id, start = a + to - from, length = b - a, offset = c.offset + a - c.start))
+        }
+        return q
+    }
+
     fun update(p: Project, id: Long, f: (Clip) -> Clip) = p.copy(clips = p.clips.map { if (it.id == id) f(it) else it })
 
     /** Primeira pista livre no intervalo pedido, ou a última se estiverem todas ocupadas. */

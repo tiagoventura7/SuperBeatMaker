@@ -1,5 +1,6 @@
 package com.tiagoventura.superbeatmaker.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -18,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -28,6 +30,8 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -38,10 +42,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tiagoventura.superbeatmaker.*
 import com.tiagoventura.superbeatmaker.core.*
+import com.tiagoventura.superbeatmaker.net.Updater
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private enum class Dlg { PROJECTS, SAVE, TEMPO, EXPORT, HELP }
+private enum class Dlg { PROJECTS, SAVE, TEMPO, EXPORT, HELP, ABOUT }
 
 @Composable
 fun StudioScreen(vm: Studio) {
@@ -61,8 +67,9 @@ fun StudioScreen(vm: Studio) {
             Timeline(vm, st, { track = it }, Modifier.weight(1f).fillMaxWidth())
             val sel = vm.project.clips.firstOrNull { it.id == vm.selected }
             // Na horizontal há pouca altura: as ações do bloco ocupam o lugar das categorias.
-            if (sel != null && !short) ClipBar(vm, sel)
-            Palette(vm, st, if (maxH < 420.dp) 1 else if (short) 2 else 3, sel.takeIf { short })
+            val bar: (@Composable () -> Unit)? = if (sel != null) ({ ClipBar(vm, sel) }) else vm.region?.let { r -> { RegionBar(vm, r) } }
+            if (!short) bar?.invoke()
+            Palette(vm, st, if (maxH < 420.dp) 1 else if (short) 2 else 3, bar.takeIf { short })
         }
         vm.drag?.let { d ->
             Box(Modifier.offset { IntOffset((d.pos.x - 22.dp.toPx()).roundToInt(), (d.pos.y - 62.dp.toPx()).roundToInt()) }.clip(RoundedCornerShape(8.dp)).background(Color(d.tile.cat.color)).padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -76,6 +83,7 @@ fun StudioScreen(vm: Studio) {
         Dlg.TEMPO -> TempoDialog(vm) { dlg = null }
         Dlg.EXPORT -> ExportDialog(vm) { dlg = null }
         Dlg.HELP -> HelpDialog { dlg = null }
+        Dlg.ABOUT -> AboutDialog(vm, { dlg = Dlg.HELP }) { dlg = null }
         null -> if (vm.firstRun) HelpDialog { vm.seenHelp() }
     }
     track?.let { i -> TrackDialog(vm, i) { track = null } }
@@ -89,19 +97,30 @@ fun StudioScreen(vm: Studio) {
     IconBtn(Ic.redo, tr("Refazer", "Redo"), enabled = vm.canRedo) { vm.redo() }
     Spacer(Modifier.width(4.dp))
     Chip(tr("Exportar", "Export")) { open(Dlg.EXPORT) }
-    Text("?", Modifier.clip(RoundedCornerShape(10.dp)).clickable { open(Dlg.HELP) }.semantics { contentDescription = tr("Ajuda", "Help") }.padding(horizontal = 14.dp, vertical = 9.dp), color = Ink.dim, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Spacer(Modifier.width(6.dp))
+    // Pisca a vermelho quando há uma versão nova. Não usa animações, para funcionar mesmo com elas desligadas no telemóvel.
+    val fresh = Updater.release != null; var lit by remember { mutableStateOf(true) }
+    LaunchedEffect(fresh) { lit = true; while (fresh) { delay(650); lit = !lit } }
+    Box(Modifier.height(40.dp).clip(RoundedCornerShape(10.dp)).drawBehind { drawRect(if (fresh && lit) Color(0xFFE5233B) else Ink.raised) }.clickable { open(Dlg.ABOUT) }
+        .semantics(true) { contentDescription = if (fresh) tr("Acerca: há uma atualização", "About: update available") else tr("Acerca", "About") }.padding(horizontal = 11.dp), Alignment.Center) {
+        Text(tr("Acerca", "About"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+    }
 }
 
 @Composable private fun TransportBar(vm: Studio, tempo: () -> Unit) {
-    IconBtn(Ic.start, tr("Voltar ao início", "Back to start")) { vm.seek(0) }
+    IconBtn(Ic.start, tr("Voltar ao início", "Back to start")) { vm.toStart() }
     Box(Modifier.padding(horizontal = 4.dp).size(width = 60.dp, height = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (vm.playing) Ink.ok else Ink.accent).clickable { vm.toggle() }.semantics { contentDescription = if (vm.playing) tr("Pausa", "Pause") else tr("Tocar", "Play") }, Alignment.Center) {
         Icon(if (vm.playing) Ic.pause else Ic.play, null, Modifier.size(28.dp), tint = Ink.onAccent)
     }
+    IconBtn(Ic.end, tr("Ir para o fim", "Go to end")) { vm.toEnd() }
     IconBtn(Ic.loop, tr("Repetir", "Loop"), on = vm.looping) { vm.toggleLoop() }
     var time by remember { mutableStateOf("0:00.0") }
-    LaunchedEffect(vm.playing, vm.cursor) { do { time = formatTime(vm.player.heard / SR.toDouble()); withFrameNanos { } } while (vm.playing) }
-    Text(time, Modifier.width(76.dp).padding(start = 8.dp), fontSize = 17.sp, fontWeight = FontWeight.Medium, style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"))
-    Chip("${vm.project.bpm} BPM  ·  ${keyName(vm.project.key)}", label = tr("Tempo e tom", "Tempo and key"), onClick = tempo)
+    LaunchedEffect(vm.playing, vm.cursor, vm.jumps) { do { time = formatTime(vm.player.heard / SR.toDouble()); withFrameNanos { } } while (vm.playing) }
+    Text(vm.scrub?.let { formatTime(it * framesPerStep(vm.project.bpm) / SR) } ?: time, Modifier.width(66.dp).padding(start = 6.dp).semantics { contentDescription = tr("Tempo do cursor", "Playhead time") }, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"))
+    // Duas linhas, para os botões caberem em ecrãs estreitos.
+    Column(Modifier.height(44.dp).clip(RoundedCornerShape(10.dp)).background(Ink.raised).clickable(onClick = tempo).semantics(true) { contentDescription = tr("Tempo e tom", "Tempo and key") }.padding(horizontal = 10.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        Text("${vm.project.bpm} BPM", fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1); Text(keyName(vm.project.key), color = Ink.dim, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1)
+    }
 }
 private val notes = listOf("Mi", "Fá", "Fá♯", "Sol", "Sol♯", "Lá", "Si♭", "Si", "Dó", "Dó♯", "Ré", "Mi♭")
 private val notesEn = listOf("E", "F", "F♯", "G", "G♯", "A", "B♭", "B", "C", "C♯", "D", "E♭")
@@ -118,10 +137,21 @@ fun keyName(k: Int) = tr(notes[k + 5] + " m", notesEn[k + 5] + "m")
     }
 }
 
-@Composable private fun Palette(vm: Studio, st: TimelineState, rows: Int, sel: Clip?) {
+@Composable private fun RegionBar(vm: Studio, r: IntRange) {
+    Row(Modifier.fillMaxWidth().background(Ink.raised).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBtn(Ic.loop, tr("Repetir seleção", "Loop selection"), on = vm.looping) { vm.toggleLoop() }
+        IconBtn(Ic.copy, tr("Duplicar seleção", "Duplicate selection")) { vm.repeatRegion() }
+        IconBtn(Ic.delete, tr("Apagar seleção", "Delete selection")) { vm.deleteRegion() }
+        val n = r.last + 1 - r.first
+        Text(tr("Seleção: ", "Selection: ") + length(n) + "  ·  " + "%.1f s".format(n * framesPerStep(vm.project.bpm) / SR), Modifier.weight(1f).padding(horizontal = 8.dp), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        IconBtn(Ic.close, tr("Fechar seleção", "Close selection")) { vm.selectRegion(null) }
+    }
+}
+
+@Composable private fun Palette(vm: Studio, st: TimelineState, rows: Int, bar: (@Composable () -> Unit)?) {
     var info by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxWidth().background(Ink.panel).padding(top = if (sel != null) 0.dp else 6.dp)) {
-        if (sel != null) ClipBar(vm, sel) else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth().background(Ink.panel).padding(top = if (bar != null) 0.dp else 6.dp)) {
+        if (bar != null) bar() else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Ink.text).clickable { vm.quiet(); vm.screen = Screen.SEARCH }.semantics(true) { contentDescription = tr("Pesquisar músicas e vídeos", "Search music and videos") }.height(40.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 Icon(Ic.search, null, Modifier.size(20.dp), tint = Ink.onAccent); Text(tr("Pesquisar", "Search"), color = Ink.onAccent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
@@ -282,12 +312,41 @@ fun length(steps: Int) = when {
     } }
 }
 
+@Composable private fun AboutDialog(vm: Studio, help: () -> Unit, close: () -> Unit) = Sheet(tr("Acerca", "About"), close) {
+    val ctx = LocalContext.current; val uri = LocalUriHandler.current; val u = Updater
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Ink.bg), Alignment.Center) { Image(painterResource(R.drawable.ic_fg), null, Modifier.requiredSize(92.dp)) }
+        Column { Text("SuperBeatMaker", fontSize = 19.sp, fontWeight = FontWeight.Bold); Text(tr("Versão ", "Version ") + BuildConfig.VERSION_NAME, color = Ink.dim) }
+    }
+    Text(tr("Criado por Cloé Ventura", "Created by Cloé Ventura"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ink.accent)
+    Text(tr("Cria instrumentais a arrastar samples para uma timeline e recorta trechos de músicas e vídeos.", "Make beats by dragging samples onto a timeline, and cut sections from songs and videos."), color = Ink.dim, fontSize = 14.sp)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Ink.raised).padding(14.dp), Arrangement.spacedBy(10.dp)) {
+        val rel = u.release; val busy = u.busy
+        Text(tr("Atualizações", "Updates"), fontWeight = FontWeight.Bold)
+        if (busy != null) {
+            Text(busy, color = Ink.dim, fontSize = 14.sp)
+            if (u.progress > 0) LinearProgressIndicator({ u.progress }, Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
+        } else {
+            if (rel != null) Text(tr("Está disponível a versão ${rel.version} (${rel.bytes / 1_000_000} MB).", "Version ${rel.version} is available (${rel.bytes / 1_000_000} MB)."), fontSize = 14.sp)
+            u.note?.let { Text(it, color = Ink.dim, fontSize = 14.sp) }
+            MainButton(if (rel != null) tr("Instalar ${rel.version}", "Install ${rel.version}") else tr("Verificar e instalar", "Check and install"), Modifier.fillMaxWidth(), Ic.download) { vm.quiet(); u.update(ctx) { vm.flush() } }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        MainButton(tr("Ajuda", "Help"), Modifier.weight(1f), solid = false, onClick = help)
+        MainButton("GitHub", Modifier.weight(1f), solid = false) { runCatching { uri.openUri(Updater.PAGE) } }
+    }
+    Text(tr("Código aberto com licença GPL-3.0. Usa yt-dlp e youtubedl-android.", "Open source under GPL-3.0. Uses yt-dlp and youtubedl-android."), color = Ink.dim, fontSize = 13.sp)
+    MainButton(tr("Fechar", "Close"), Modifier.fillMaxWidth(), solid = false, onClick = close)
+}
+
 @Composable private fun HelpDialog(close: () -> Unit) = Sheet(tr("Como fazer um beat", "How to make a beat"), close) {
     @Composable fun line(a: String, b: String) = Column { Text(a, fontWeight = FontWeight.Bold); Text(b, color = Ink.dim, fontSize = 14.sp) }
     line(tr("Ouvir um som", "Hear a sound"), tr("Toca nele na biblioteca, em baixo.", "Tap it in the library below."))
     line(tr("Pôr na timeline", "Put it on the timeline"), tr("Arrasta-o para cima, até à pista que quiseres.", "Drag it up to the track you want."))
-    line(tr("Mexer num bloco", "Work on a block"), tr("Toca para o selecionar, arrasta para o mover e puxa a pega da direita para o repetir ou encurtar.", "Tap to select, drag to move, and pull the right handle to repeat or shorten it."))
-    line(tr("Repetir uma zona", "Loop a section"), tr("Desliza o dedo na régua dos compassos.", "Slide your finger along the bar ruler."))
+    line(tr("Mexer num bloco", "Work on a block"), tr("Toca para o selecionar, arrasta para o mover e puxa as pegas do início e do fim para o encurtar ou repetir.", "Tap to select, drag to move, and pull the start and end handles to shorten or repeat it."))
+    line(tr("Mover o cursor", "Move the playhead"), tr("Arrasta-o na régua dos compassos, para qualquer posição.", "Drag it along the bar ruler to any position."))
+    line(tr("Selecionar parte do tempo", "Select a time range"), tr("Mantém o dedo premido e arrasta. Depois podes repetir, duplicar ou apagar essa parte.", "Press and hold, then drag. You can then loop, duplicate or delete that part."))
     line(tr("Usar uma música ou vídeo", "Use a song or video"), tr("Toca em Pesquisar, transfere e recorta o trecho. Fica ajustado ao tempo do projeto.", "Tap Search, download it and cut a section. It is fitted to the project tempo."))
     line(tr("Versões A e B", "A and B versions"), tr("Os sons melódicos encaixam uns nos outros: põe A e depois B para completar a progressão.", "Melodic sounds fit together: play A then B to complete the progression."))
     MainButton(tr("Começar", "Start"), Modifier.fillMaxWidth(), onClick = close)

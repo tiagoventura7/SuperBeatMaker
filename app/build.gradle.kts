@@ -12,8 +12,10 @@ android {
         applicationId = "com.tiagoventura.superbeatmaker"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
+        // Versão fictícia antiga, só para o teste da atualização no emulador.
+        if (project.hasProperty("versaoAntiga")) { versionCode = 1; versionName = listOf(0, 0, 1).joinToString(".") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
