@@ -27,6 +27,10 @@ class TourTest {
     private fun text(s: String, t: Long = 8000): UiObject2? = dev.wait(Until.findObject(By.textContains(s)), t)
     private fun tap(o: UiObject2?) { assertNotNull("elemento em falta", o); val r = o!!.visibleBounds; dev.click(r.centerX(), r.centerY()); Thread.sleep(400) }
 
+    private fun chipRow(s: String, ref: String) {
+        repeat(4) { dev.findObject(By.desc(s))?.let { tap(it); return }; val y = desc(ref)?.visibleBounds?.centerY() ?: desc("Openverse")!!.visibleBounds.centerY(); dev.swipe(dev.displayWidth * 9 / 10, y, dev.displayWidth / 3, y, 25); Thread.sleep(600) }
+        tap(desc(s))
+    }
     private fun chip(s: String) {
         repeat(5) {
             desc(s, 700)?.let { if (it.visibleBounds.width() > 40) { tap(it); return } }
@@ -66,10 +70,10 @@ class TourTest {
     @Test fun search() {
         text("Começar", 3000)?.let { tap(it) }
         val report = StringBuilder()
-        for ((src, q) in listOf("Openverse" to "piano loop", "Internet Archive" to "jazz", "SoundCloud" to "drum break", "YouTube" to "creative commons funk music")) {
+        for ((src, q) in listOf("Openverse" to "piano loop", "Internet Archive" to "jazz", "SoundCloud" to "drum break", "YouTube" to "creative commons funk music", "Link" to "https://archive.org/details/testmp3testfile")) {
             if (desc("Iniciar pesquisa", 1500) == null) tap(desc("Pesquisar músicas e vídeos"))
             if (src == "YouTube") dev.findObject(By.desc("SoundCloud"))?.let { val r = it.visibleBounds; dev.swipe(r.left, r.centerY(), dev.displayWidth - 40, r.centerY(), 20); Thread.sleep(500) }
-            tap(desc(src)); val f = dev.wait(Until.findObject(By.clazz("android.widget.EditText")), 5000); assertNotNull("caixa de pesquisa", f); f.text = q; Thread.sleep(300); tap(desc("Iniciar pesquisa"))
+            if (src == "Link") chipRow("Link", "SoundCloud") else tap(desc(src)); val f = dev.wait(Until.findObject(By.clazz("android.widget.EditText")), 5000); assertNotNull("caixa de pesquisa", f); f.text = q; Thread.sleep(300); tap(desc("Iniciar pesquisa"))
             val ic = if (src == "Internet Archive") "Abrir" else "Transferir"
             val ok = dev.wait(Until.hasObject(By.desc(ic)), 120000) == true
             Thread.sleep(2500); shot("pesquisa-" + src.lowercase().replace(' ', '-')); report.append("$src pesquisa=$ok\n"); if (!ok) continue

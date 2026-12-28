@@ -2,6 +2,8 @@
 # Instala a app no emulador, corre o percurso de teste e recolhe as capturas.
 set -x
 mkdir -p shots
+adb shell settings put global hide_error_dialogs 1
+sleep 20
 adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell cmd locale set-app-locales com.tiagoventura.superbeatmaker --locales pt-PT
