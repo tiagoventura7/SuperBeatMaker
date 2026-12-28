@@ -191,7 +191,7 @@ fun SearchScreen(vm: Studio) {
     }) {
         val pad = 6.dp.toPx(); val w = size.width - 2 * pad; val mid = size.height / 2; val dx = 4.dp.toPx(); val n = (w / dx).toInt().coerceAtLeast(1)
         // Músicas gravadas baixinho também enchem a barra.
-        val gain = 1f / (wave.maxOrNull() ?: 1f).coerceAtLeast(.15f); val x = pad + w * at.coerceIn(0f, 1f)
+        val gain = 1f / (wave.maxOrNull() ?: 1f).coerceAtLeast(.05f); val x = pad + w * at.coerceIn(0f, 1f)
         for (i in 0 until n) {
             var v = 0f
             if (wave.isNotEmpty()) { val a = i * wave.size / n; for (k in a until maxOf(a + 1, (i + 1) * wave.size / n)) if (k < ready) v = maxOf(v, wave[k]) }
