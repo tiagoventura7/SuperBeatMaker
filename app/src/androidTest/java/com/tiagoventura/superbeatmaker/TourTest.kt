@@ -24,7 +24,9 @@ class TourTest {
     private var n = 0
 
     private fun shot(name: String) { Thread.sleep(700); dev.executeShellCommand("mkdir -p /sdcard/shots"); dev.executeShellCommand("screencap -p /sdcard/shots/%02d-%s.png".format(++n, name)); Log.i("TOUR", "shot $name") }
-    private fun desc(s: String, t: Long = 8000): UiObject2? = dev.wait(Until.findObject(By.desc(s)), t)
+    /** Deita fora a cópia antiga do ecrã, que o UiAutomator por vezes guarda depois de um deslize. */
+    private fun fresh() { if (android.os.Build.VERSION.SDK_INT >= 34) ins.uiAutomation.clearCache() }
+    private fun desc(s: String, t: Long = 8000): UiObject2? { fresh(); return dev.wait(Until.findObject(By.desc(s)), t) }
     private fun text(s: String, t: Long = 8000): UiObject2? = dev.wait(Until.findObject(By.textContains(s)), t)
     private fun tap(o: UiObject2?) { assertNotNull("elemento em falta", o); val r = o!!.visibleBounds; dev.click(r.centerX(), r.centerY()); Thread.sleep(400) }
 
@@ -83,7 +85,7 @@ class TourTest {
             Thread.sleep(2500); shot("pesquisa-" + src.lowercase().replace(' ', '-')); report.append("$src pesquisa=$ok\n"); if (!ok) continue
             if (ic == "Abrir") { tap(dev.findObject(By.desc(ic))); if (dev.wait(Until.hasObject(By.desc("Transferir")), 40000) != true) { shot("arquivo-falhou"); report.append("$src faixas=false\n"); dev.pressBack(); continue } }
             // Ouvir sem transferir, e saltar com o cursor.
-            fun time() = dev.findObject(By.desc(java.util.regex.Pattern.compile("t=\\d+")))?.contentDescription?.substring(2)?.toIntOrNull() ?: -1
+            fun time() = runCatching { fresh(); dev.findObject(By.desc(java.util.regex.Pattern.compile("t=\\d+")))?.contentDescription?.substring(2)?.toIntOrNull() }.getOrNull() ?: -1
             var heard = false
             for (k in if (src == "SoundCloud") 0..3 else if (src == "Openverse") 1..2 else 0..0) {
                 val o = dev.findObjects(By.descStartsWith("Ouvir ")).getOrNull(k) ?: break; tap(o)
@@ -96,7 +98,7 @@ class TourTest {
                 Thread.sleep(3000); val t1 = time()
                 val b = desc("Posição na música")!!.visibleBounds; dev.click(b.left + b.width() * 6 / 10, b.centerY()); Thread.sleep(2500); val t2 = time()
                 shot("escuta-" + src.lowercase().replace(' ', '-')); report.append("$src escuta=true inicio=$t1 depois-do-salto=$t2\n")
-                desc("Pausar escuta", 1500)?.let { tap(it) }
+                runCatching { desc("Pausar escuta", 1500)?.let { tap(it) } }
             } else { shot("escuta-falhou-" + src.lowercase().replace(' ', '-')); report.append("$src escuta=false\n") }
             // Há faixas protegidas que ninguém pode transferir: tenta algumas antes de desistir.
             var cut = false
