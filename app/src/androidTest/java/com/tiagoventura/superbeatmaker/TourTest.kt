@@ -68,7 +68,9 @@ class TourTest {
         chip("Baixo"); dragTo("House A", 0, 1); chip("Teclas"); dragTo("Piano house A", 0, 2)
         shot("tres-sons")
         val tl = desc("Timeline")!!.visibleBounds; val d = ins.targetContext.resources.displayMetrics.density
-        fun px(step: Float) = tl.left + ((14 + step * 3.4f) * d).toInt(); fun py(track: Int) = tl.top + ((30 + 46 * track + 23) * d).toInt(); val ruler = tl.top + (15 * d).toInt()
+        fun px(step: Float) = tl.left + ((14 + step * 3.4f) * d).toInt()
+        fun py(track: Int) = tl.top + ((30 + 46 * track + 23) * d).toInt()
+        val ruler = tl.top + (15 * d).toInt()
         fun time() = dev.findObject(By.text(java.util.regex.Pattern.compile("\\d+:\\d\\d\\.\\d")))?.text ?: "?"
         // Pega do início: encurta o segundo bloco pela esquerda.
         dev.click(px(48f), py(0)); Thread.sleep(500); shot("pegas"); dev.swipe(px(32f), py(0), px(48f), py(0), 40); Thread.sleep(500); shot("inicio-encurtado"); tap(desc("Anular"))
