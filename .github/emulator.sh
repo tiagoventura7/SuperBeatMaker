@@ -4,6 +4,7 @@ set -x
 mkdir -p shots
 adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell cmd locale set-app-locales com.tiagoventura.superbeatmaker --locales pt-PT
 R=com.tiagoventura.superbeatmaker.test/androidx.test.runner.AndroidJUnitRunner
 FAIL=0
 for t in tour search; do
