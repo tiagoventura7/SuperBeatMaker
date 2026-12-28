@@ -28,7 +28,7 @@ data class Hit(
 )
 
 /** Endereço final de um som na internet, pronto a ouvir. */
-class Remote(val url: String, val headers: Map<String, String>)
+class Remote(val url: String, val headers: Map<String, String>, val hls: Boolean = false)
 
 object Net {
     private const val UA = "SuperBeatMaker/0.2 (Android; github.com/tiagoventura7/SuperBeatMaker)"
@@ -154,7 +154,7 @@ object Ytdl {
                 .addOption("-f", "ba[ext=m4a][protocol^=http]/ba[ext=mp3][protocol^=http]/ba[protocol^=http]/ba[protocol^=m3u8]/b[height<=480]/ba/b")
             val o = JSONObject(YoutubeDL.execute(r, null, null).out.lineSequence().first { it.startsWith("{") })
             val h = o.optJSONObject("http_headers")
-            return Remote(o.getString("url"), h?.keys()?.asSequence()?.associateWith { h.getString(it) }.orEmpty())
+            return Remote(o.getString("url"), h?.keys()?.asSequence()?.associateWith { h.getString(it) }.orEmpty(), o.optString("protocol").startsWith("m3u8"))
         }
         return try { go() } catch (e: Exception) { if (e is InterruptedException || hopeless(e)) throw e; prepare(c, true, status); go() }
     }

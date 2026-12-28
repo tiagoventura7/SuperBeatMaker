@@ -30,12 +30,12 @@ class TourTest {
 
     /** Procura um botão numa fila horizontal, deslizando-a devagar para não saltar por cima dele. */
     private fun chip(s: String, row: String = "Pesquisar músicas e vídeos") {
-        for (dir in listOf(1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1)) {
+        for (dir in listOf(-1, -1, -1, 1, 1, 1, 1, 1, 1, 1, 1)) {
             try {
                 val o = desc(s, 600)
                 if (o != null && o.visibleBounds.width() > 60) { tap(o); return }
                 val y = (desc(row, 600) ?: desc("Openverse", 600) ?: desc("Internet Archive", 600) ?: desc("Link", 600))!!.visibleBounds.centerY(); val w = dev.displayWidth
-                if (dir > 0) dev.swipe(w * 9 / 10, y, w * 6 / 10, y, 60) else dev.swipe(w * 6 / 10, y, w * 9 / 10, y, 60)
+                if (dir > 0) dev.swipe(w * 85 / 100, y, w * 50 / 100, y, 35) else dev.swipe(w * 40 / 100, y, w * 95 / 100, y, 20)
                 Thread.sleep(700)
             } catch (e: StaleObjectException) { Thread.sleep(300) }
         }
@@ -85,10 +85,12 @@ class TourTest {
             // Ouvir sem transferir, e saltar com o cursor.
             fun time() = dev.findObject(By.desc(java.util.regex.Pattern.compile("t=\\d+")))?.contentDescription?.substring(2)?.toIntOrNull() ?: -1
             var heard = false
-            for (k in 0 until if (src == "SoundCloud") 4 else 1) {
+            for (k in if (src == "SoundCloud") 0..3 else if (src == "Openverse") 1..2 else 0..0) {
                 val o = dev.findObjects(By.descStartsWith("Ouvir ")).getOrNull(k) ?: break; tap(o)
-                if (k == 0) shot("escuta-a-abrir")
-                heard = dev.wait(Until.hasObject(By.desc("Pausar escuta")), 60000) == true; if (heard) break
+                if (k == 0 && src == "SoundCloud") shot("escuta-a-abrir")
+                val end = System.currentTimeMillis() + 60000
+                while (!heard && System.currentTimeMillis() < end && !dev.hasObject(By.textStartsWith("Não foi possível ouvir")) && !dev.hasObject(By.textContains("protegido"))) { heard = dev.hasObject(By.desc("Pausar escuta")) && time() > 0; Thread.sleep(300) }
+                if (heard) break
             }
             if (heard) {
                 Thread.sleep(3000); val t1 = time()
