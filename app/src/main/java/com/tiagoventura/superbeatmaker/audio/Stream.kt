@@ -110,7 +110,12 @@ class Stream(private val ctx: Context, private val scope: CoroutineScope) {
             val d = File(dir, "w" + System.nanoTime()).apply { mkdirs() }; var ok = false
             try {
                 val (f, w) = runInterruptible(Dispatchers.IO) {
-                    val f = if (r.hls) Ytdl.download(ctx, h.page, d, "wave-" + d.name, {}, {}) else File(d, "audio").also { Net.save(r, it, 40L shl 20) }
+                    fun engine() = Ytdl.download(ctx, h.page, d, "wave-" + d.name, {}, {})
+                    val f = if (r.hls) engine() else try { File(d, "audio").also { Net.save(r, it, 40L shl 20) } } catch (e: java.io.IOException) {
+                        // O site recusou o pedido direto: o motor de transferência sabe pedir de outras formas.
+                        if (h.direct != null || e is java.io.InterruptedIOException || e.message.orEmpty().startsWith("too large")) throw e
+                        engine()
+                    }
                     var last = FloatArray(0)
                     val sink = Media.PeakSink(Media.seconds(f).takeIf { it > 0 } ?: known, 300) { p, n -> last = p; scope.launch { if (hit?.key == h.key) { wave = p; waveReady = n } } }
                     Media.decode(f, sink) {}; sink.finish()

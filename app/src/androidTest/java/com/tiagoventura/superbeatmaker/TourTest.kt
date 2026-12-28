@@ -95,7 +95,7 @@ class TourTest {
                 if (heard) break
             }
             if (heard) {
-                Thread.sleep(if (src == "SoundCloud") 25000 else if (src == "Openverse") 9000 else 3000); val t1 = time()
+                Thread.sleep(if (src == "SoundCloud") 25000 else if (src == "Openverse") 18000 else if (src == "Internet Archive") 14000 else 3000); val t1 = time()
                 val b = desc("Posição na música")!!.visibleBounds; dev.click(b.left + b.width() * 6 / 10, b.centerY()); Thread.sleep(2500); val t2 = time()
                 shot("escuta-" + src.lowercase().replace(' ', '-')); report.append("$src escuta=true inicio=$t1 depois-do-salto=$t2\n")
                 runCatching { desc("Pausar escuta", 1500)?.let { tap(it) } }
