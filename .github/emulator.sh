@@ -11,7 +11,7 @@ for t in tour search; do
   adb logcat -c
   adb shell am instrument -w -e class com.tiagoventura.superbeatmaker.TourTest#$t $R | tee shots/$t.txt
   grep -q "^OK" shots/$t.txt || FAIL=1
-  adb logcat -d -s TOUR RESULT AndroidRuntime > shots/$t-log.txt
+  adb logcat -d -s TOUR RESULT AndroidRuntime SBM > shots/$t-log.txt
   adb pull /sdcard/shots shots/$t; adb shell rm -rf /sdcard/shots
 done
 grep RESULT shots/search-log.txt

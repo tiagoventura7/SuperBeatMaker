@@ -73,9 +73,9 @@ private fun Trimmer(vm: Studio, t: Studio.Trim) {
     LaunchedEffect(save) { if (save > 0) { busy = true; vm.keep(name, cut(), steps, save == 2) } }
     BackHandler { vm.closeTrim() }
 
-    var from by remember { mutableDoubleStateOf(0.0) }
-    var span by remember { mutableDoubleStateOf(minOf(total, maxOf((b - a) * 2.2, 3.0))) }
-    fun view(f: Double, s: Double) { span = s.coerceIn(minOf(.5, total), total); from = f.coerceIn(0.0, total - span) }
+    var span by remember { mutableDoubleStateOf(minOf(total, maxOf((b - a) * 2.2, 3.0)) * 1.1) }
+    var from by remember { mutableDoubleStateOf(-span * .05) }
+    fun view(f: Double, s: Double) { span = s.coerceIn(minOf(.5, total), total * 1.1); val edge = span * .05; from = f.coerceIn(-edge, maxOf(-edge, total - span + edge)) }
     fun setBars(n: Int) { b = minOf(a + bars(n), total); if (b > from + span || b - a < span / 6) view(a - (b - a) * .3, (b - a) * 1.8) }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -128,7 +128,7 @@ private fun Trimmer(vm: Studio, t: Studio.Trim) {
                 // Tempos dentro da seleção, para acertar o corte a olho.
                 if (music) { var k = 0; while (k <= beats) { val q = x(a + k * 60 / bpm); if (q in 0f..w) drawLine(if (k % 4 == 0) Color(0xFF6A5F88) else Color(0xFF3A3349), Offset(q, 0f), Offset(q, h), 1.dp.toPx()); k++ } }
                 val dx = 3.dp.toPx(); var px = 0f
-                while (px < w) { val s = from + px / w * span; val v = peak(t.peaks, s, s + dx / w * span) * .92f; drawLine(if (px in xa..xb) Ink.accent else Ink.dim.copy(alpha = .5f), Offset(px, h / 2 * (1 - v) - 1), Offset(px, h / 2 * (1 + v) + 1), dx * .66f); px += dx }
+                while (px < w) { val s = from + px / w * span; val v = if (s < 0 || s > total) 0f else peak(t.peaks, s, s + dx / w * span) * .92f; drawLine(if (px in xa..xb) Ink.accent else Ink.dim.copy(alpha = .5f), Offset(px, h / 2 * (1 - v) - 1), Offset(px, h / 2 * (1 + v) + 1), dx * .66f); px += dx }
                 for ((q, top) in listOf(xa to true, xb to false)) if (q in -20f..w + 20f) {
                     drawLine(Ink.text, Offset(q, 0f), Offset(q, h), 2.5.dp.toPx())
                     val s = Size(22.dp.toPx(), 30.dp.toPx()); drawRoundRect(Ink.text, Offset(q - s.width / 2, if (top) 0f else h - s.height), s, CornerRadius(7.dp.toPx()))

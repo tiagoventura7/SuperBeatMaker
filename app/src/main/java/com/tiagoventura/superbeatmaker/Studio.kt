@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -28,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
@@ -285,7 +287,7 @@ class Studio(app: Application) : AndroidViewModel(app) {
         searchJob = viewModelScope.launch {
             try { hits = runInterruptible(Dispatchers.IO) { f() }.distinctBy { it.key }; searched = true; searching = null }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { searchError = Ytdl.explain(e); searching = null }
+            catch (e: Exception) { coroutineContext.ensureActive(); Log.w("SBM", "search", e); searchError = Ytdl.explain(e); searching = null }
         }
     }
     fun openFolder(h: Hit) { beforeFolder = hits; folder = h; run { Net.archiveFiles(h) } }
@@ -294,6 +296,8 @@ class Studio(app: Application) : AndroidViewModel(app) {
 
     // ---- Transferências
     val downloads = mutableStateMapOf<String, Dl>()
+    /** Motivo da última falha de cada transferência. */
+    val failed = mutableStateMapOf<String, String>()
     private val dlJobs = HashMap<String, Job>()
     fun cancelDownload(key: String) { Ytdl.cancel(key); dlJobs[key]?.cancel() }
 
@@ -307,6 +311,7 @@ class Studio(app: Application) : AndroidViewModel(app) {
     private fun import(key: String, title: String, author: String, page: String, license: String, fetch: (File, (Float) -> Unit, (String) -> Unit) -> File) {
         media.firstOrNull { it.key == key }?.let { openTrim(it); return }
         if (key in downloads) return
+        failed.remove(key)
         downloads[key] = Dl(key, title, 0f, tr("A transferir…", "Downloading…"))
         fun put(f: (Dl) -> Dl) = viewModelScope.launch { downloads[key]?.let { downloads[key] = f(it) } }
         dlJobs[key] = viewModelScope.launch {
@@ -326,7 +331,7 @@ class Studio(app: Application) : AndroidViewModel(app) {
                 val m = Media(id, key, title, author, sec, page, license, pcm.length())
                 media = listOf(m) + media; store.saveMedia(media); ok = true
                 if (screen == Screen.SEARCH) openTrim(m) else message = tr("Pronto a cortar: ", "Ready to cut: ") + title
-            } catch (e: CancellationException) { throw e } catch (e: YoutubeCancel) { } catch (e: Exception) { message = Ytdl.explain(e) }
+            } catch (e: CancellationException) { throw e } catch (e: YoutubeCancel) { } catch (e: Exception) { coroutineContext.ensureActive(); Log.w("SBM", "download $page", e); failed[key] = Ytdl.explain(e); if (screen != Screen.SEARCH) message = failed[key] }
             finally { if (!ok) pcm.delete(); dir.deleteRecursively(); downloads.remove(key); dlJobs.remove(key) }
         }
     }

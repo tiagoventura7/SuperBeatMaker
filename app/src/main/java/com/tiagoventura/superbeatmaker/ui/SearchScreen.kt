@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -113,7 +114,9 @@ fun SearchScreen(vm: Studio) {
         Thumb(h.thumb)
         Column(Modifier.weight(1f)) {
             Text(h.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 19.sp)
+            val err = vm.failed[h.key]
             if (d != null) Progress(vm, d)
+            else if (err != null) Text(tr("Falhou: ", "Failed: ") + err, color = Color(0xFFFFD84D), fontSize = 13.sp, lineHeight = 17.sp)
             else Text(listOf(h.author, if (h.seconds > 0) clock(h.seconds) else "", h.license.orEmpty()).filter { it.isNotBlank() }.joinToString("  ·  "), color = Ink.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (d == null) Icon(if (h.folder != null) Ic.folder else if (have) Ic.cut else Ic.download, if (h.folder != null) tr("Abrir", "Open") else if (have) tr("Cortar", "Cut") else tr("Transferir", "Download"), Modifier.padding(end = 6.dp).size(26.dp), tint = Ink.accent)

@@ -75,7 +75,8 @@ class TourTest {
             Thread.sleep(2500); shot("pesquisa-" + src.lowercase().replace(' ', '-')); report.append("$src pesquisa=$ok\n"); if (!ok) continue
             if (ic == "Abrir") { tap(dev.findObject(By.desc(ic))); if (dev.wait(Until.hasObject(By.desc("Transferir")), 40000) != true) { shot("arquivo-falhou"); report.append("$src faixas=false\n"); dev.pressBack(); continue } }
             tap(dev.findObject(By.desc("Transferir"))); Thread.sleep(1500); shot("a-transferir")
-            val cut = text("Pôr na timeline", 150000) != null
+            dev.wait(Until.hasObject(By.text(java.util.regex.Pattern.compile("Pôr na timeline|Falhou.*", java.util.regex.Pattern.DOTALL))), 240000)
+            val cut = text("Pôr na timeline", 500) != null
             shot((if (cut) "corte-" else "falhou-") + src.lowercase().replace(' ', '-')); report.append("$src transferencia=$cut\n")
             if (cut) { tap(text("Ouvir")); Thread.sleep(1500); shot("a-ouvir"); tap(text("Pôr na timeline")); assertNotNull("trecho na timeline", desc("Duplicar")); Thread.sleep(1200); shot("trecho-na-timeline") }
         }

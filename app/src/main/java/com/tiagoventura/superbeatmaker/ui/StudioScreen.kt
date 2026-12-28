@@ -50,7 +50,7 @@ fun StudioScreen(vm: Studio) {
     var dlg by remember { mutableStateOf<Dlg?>(null) }
     var track by remember { mutableStateOf<Int?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth > 640.dp; val short = maxHeight < 480.dp
+        val wide = maxWidth > 640.dp; val maxH = maxHeight; val short = maxH < 480.dp
         Column(Modifier.fillMaxSize()) {
             if (wide) Row(Modifier.fillMaxWidth().background(Ink.panel).padding(horizontal = 6.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 TransportBar(vm) { dlg = Dlg.TEMPO }; Spacer(Modifier.weight(1f)); ProjectBar(vm, false) { dlg = it }
@@ -60,8 +60,9 @@ fun StudioScreen(vm: Studio) {
             }
             Timeline(vm, st, { track = it }, Modifier.weight(1f).fillMaxWidth())
             val sel = vm.project.clips.firstOrNull { it.id == vm.selected }
-            if (sel != null) ClipBar(vm, sel)
-            Palette(vm, st, if (short) 2 else 3)
+            // Na horizontal há pouca altura: as ações do bloco ocupam o lugar das categorias.
+            if (sel != null && !short) ClipBar(vm, sel)
+            Palette(vm, st, if (maxH < 420.dp) 1 else if (short) 2 else 3, sel.takeIf { short })
         }
         vm.drag?.let { d ->
             Box(Modifier.offset { IntOffset((d.pos.x - 22.dp.toPx()).roundToInt(), (d.pos.y - 62.dp.toPx()).roundToInt()) }.clip(RoundedCornerShape(8.dp)).background(Color(d.tile.cat.color)).padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -117,10 +118,10 @@ fun keyName(k: Int) = tr(notes[k + 5] + " m", notesEn[k + 5] + "m")
     }
 }
 
-@Composable private fun Palette(vm: Studio, st: TimelineState, rows: Int) {
+@Composable private fun Palette(vm: Studio, st: TimelineState, rows: Int, sel: Clip?) {
     var info by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxWidth().background(Ink.panel).padding(top = 6.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth().background(Ink.panel).padding(top = if (sel != null) 0.dp else 6.dp)) {
+        if (sel != null) ClipBar(vm, sel) else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Ink.text).clickable { vm.quiet(); vm.screen = Screen.SEARCH }.semantics(true) { contentDescription = tr("Pesquisar músicas e vídeos", "Search music and videos") }.height(40.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 Icon(Ic.search, null, Modifier.size(20.dp), tint = Ink.onAccent); Text(tr("Pesquisar", "Search"), color = Ink.onAccent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
@@ -248,8 +249,8 @@ fun length(steps: Int) = when {
             IconBtn(Ic.add, tr("Mais 1 BPM", "Plus 1 BPM")) { bpm = (bpm + 1).coerceAtMost(200) }
         }
         Slider(bpm.toFloat(), { bpm = it.roundToInt() }, valueRange = 60f..200f)
-        Text(tr("Tom dos sons melódicos", "Key for melodic sounds"), color = Ink.dim, fontSize = 14.sp)
-        for (r in 0..2) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (k in r * 4 - 5..r * 4 - 2) Chip(keyName(k), key == k, Modifier.weight(1f)) { key = k } }
+        Text(tr("Tom dos sons melódicos (menor)", "Key for melodic sounds (minor)"), color = Ink.dim, fontSize = 14.sp)
+        for (r in 0..2) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (k in r * 4 - 5..r * 4 - 2) Chip(tr(notes[k + 5], notesEn[k + 5]), key == k, Modifier.weight(1f)) { key = k } }
         MainButton(tr("Aplicar", "Apply"), Modifier.fillMaxWidth(), onClick = done)
     }
 }
