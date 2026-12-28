@@ -45,9 +45,3 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v5
         with: { name: capturas, path: shots }
-      # Guarda as capturas num ramo à parte, para poderem ser vistas sem descarregar artefactos.
-      - if: always() && github.event_name == 'push'
-        run: |
-          cd shots && git init -q -b capturas && git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Capturas de ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" capturas
