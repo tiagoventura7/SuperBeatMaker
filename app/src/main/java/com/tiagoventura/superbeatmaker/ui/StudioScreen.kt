@@ -315,7 +315,7 @@ fun length(steps: Int) = when {
 @Composable private fun AboutDialog(vm: Studio, help: () -> Unit, close: () -> Unit) = Sheet(tr("Acerca", "About"), close) {
     val ctx = LocalContext.current; val uri = LocalUriHandler.current; val u = Updater
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Ink.bg), Alignment.Center) { Image(painterResource(R.drawable.ic_fg), null, Modifier.requiredSize(92.dp)) }
+        Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Ink.bg), Alignment.Center) { Image(painterResource(com.tiagoventura.superbeatmaker.R.drawable.ic_fg), null, Modifier.requiredSize(92.dp)) }
         Column { Text("SuperBeatMaker", fontSize = 19.sp, fontWeight = FontWeight.Bold); Text(tr("Versão ", "Version ") + BuildConfig.VERSION_NAME, color = Ink.dim) }
     }
     Text(tr("Criado por Cloé Ventura", "Created by Cloé Ventura"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ink.accent)
