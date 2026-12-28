@@ -121,7 +121,7 @@ fun keyName(k: Int) = tr(notes[k + 5] + " m", notesEn[k + 5] + "m")
     var info by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth().background(Ink.panel).padding(top = 6.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Ink.accent).clickable { vm.quiet(); vm.screen = Screen.SEARCH }.semantics(true) { contentDescription = tr("Pesquisar músicas e vídeos", "Search music and videos") }.height(40.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Ink.text).clickable { vm.quiet(); vm.screen = Screen.SEARCH }.semantics(true) { contentDescription = tr("Pesquisar músicas e vídeos", "Search music and videos") }.height(40.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 Icon(Ic.search, null, Modifier.size(20.dp), tint = Ink.onAccent); Text(tr("Pesquisar", "Search"), color = Ink.onAccent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {

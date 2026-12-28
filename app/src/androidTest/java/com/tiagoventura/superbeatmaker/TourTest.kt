@@ -27,6 +27,13 @@ class TourTest {
     private fun text(s: String, t: Long = 8000): UiObject2? = dev.wait(Until.findObject(By.textContains(s)), t)
     private fun tap(o: UiObject2?) { assertNotNull("elemento em falta", o); val r = o!!.visibleBounds; dev.click(r.centerX(), r.centerY()); Thread.sleep(400) }
 
+    private fun chip(s: String) {
+        repeat(5) {
+            desc(s, 700)?.let { if (it.visibleBounds.width() > 40) { tap(it); return } }
+            val y = desc("Pesquisar músicas e vídeos")!!.visibleBounds.centerY(); dev.swipe(dev.displayWidth * 9 / 10, y, dev.displayWidth / 2, y, 25); Thread.sleep(600)
+        }
+        tap(desc(s))
+    }
     @Before fun launch() {
         dev.wakeUp(); dev.executeShellCommand("wm dismiss-keyguard")
         val c = ins.targetContext
@@ -42,12 +49,12 @@ class TourTest {
         tap(desc("Projetos")); shot("projetos"); tap(text("Novo")); Thread.sleep(500)
         fun dragTo(sound: String, bar: Int, track: Int) {
             val a = desc("Som $sound")!!.visibleBounds; val tl = desc("Timeline")!!.visibleBounds; val d = ins.targetContext.resources.displayMetrics.density
-            val x = tl.left + ((bar * 16 * 6.5f + 24) * d).toInt(); val y = tl.top + ((30 + 46 * track + 23) * d).toInt()
+            val x = tl.left + ((bar * 16 * 3.4f + 24) * d).toInt(); val y = tl.top + ((30 + 46 * track + 23) * d).toInt()
             dev.swipe(a.centerX(), a.centerY(), x, y, 40); Thread.sleep(500)
         }
         dragTo("House 4x4", 0, 0); shot("arrastado"); assertNotNull("o bloco não foi criado", desc("Duplicar"))
         tap(desc("Duplicar"))
-        tap(desc("Baixo")); dragTo("House A", 0, 1); tap(desc("Teclas")); dragTo("Piano house A", 0, 2)
+        chip("Baixo"); dragTo("House A", 0, 1); chip("Teclas"); dragTo("Piano house A", 0, 2)
         shot("tres-sons")
         tap(desc("Dividir no cursor")); shot("dividido"); tap(desc("Anular"))
         tap(desc("Tempo e tom")); shot("tempo"); tap(text("Aplicar"))
@@ -62,7 +69,7 @@ class TourTest {
         for ((src, q) in listOf("Openverse" to "piano loop", "Internet Archive" to "jazz", "SoundCloud" to "drum break", "YouTube" to "creative commons funk music")) {
             if (desc("Iniciar pesquisa", 1500) == null) tap(desc("Pesquisar músicas e vídeos"))
             if (src == "YouTube") dev.findObject(By.desc("SoundCloud"))?.let { val r = it.visibleBounds; dev.swipe(r.left, r.centerY(), dev.displayWidth - 40, r.centerY(), 20); Thread.sleep(500) }
-            tap(desc(src)); val f = desc("Texto a pesquisar")!!; f.text = q; Thread.sleep(300); tap(desc("Iniciar pesquisa"))
+            tap(desc(src)); val f = dev.wait(Until.findObject(By.clazz("android.widget.EditText")), 5000); assertNotNull("caixa de pesquisa", f); f.text = q; Thread.sleep(300); tap(desc("Iniciar pesquisa"))
             val ic = if (src == "Internet Archive") "Abrir" else "Transferir"
             val ok = dev.wait(Until.hasObject(By.desc(ic)), 120000) == true
             Thread.sleep(2500); shot("pesquisa-" + src.lowercase().replace(' ', '-')); report.append("$src pesquisa=$ok\n"); if (!ok) continue

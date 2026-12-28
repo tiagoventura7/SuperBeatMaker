@@ -205,7 +205,9 @@ class Studio(app: Application) : AndroidViewModel(app) {
 
     // ---- Projetos
     var saved by mutableStateOf(store.list()); private set
-    private fun open(p: Project) { quiet(); player.seek(0); cursor = 0; region = null; selected = null; undo.clear(); redo.clear(); val o = project; project = p; if (o.bpm == p.bpm && o.key != p.key) invalidate(1.0) else after(o) }
+    /** Muda sempre que se abre outro projeto, para a vista voltar ao início. */
+    var opened by mutableStateOf(0); private set
+    private fun open(p: Project) { opened++; quiet(); player.seek(0); cursor = 0; region = null; selected = null; undo.clear(); redo.clear(); val o = project; project = p; if (o.bpm == p.bpm && o.key != p.key) invalidate(1.0) else after(o) }
     fun newProject() = open(Project())
     fun openDemo() = open(Library.demo())
     fun load(name: String) = runCatching { open(store.load(name).copy(name = name)) }.onFailure { message = tr("Não foi possível abrir este projeto.", "Could not open this project.") }

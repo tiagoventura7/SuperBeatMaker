@@ -50,7 +50,7 @@ import kotlin.math.roundToInt
 
 /** Vista da timeline: zoom, deslocamento e conversões entre píxeis e semicolcheias. */
 class TimelineState(density: Float) {
-    var pps by mutableFloatStateOf(6.5f * density)
+    var pps by mutableFloatStateOf(3.4f * density)
     var sx by mutableFloatStateOf(0f)
     var sy by mutableFloatStateOf(0f)
     var bounds by mutableStateOf(Rect.Zero)
@@ -101,15 +101,25 @@ fun Timeline(vm: Studio, st: TimelineState, onTrack: (Int) -> Unit, modifier: Mo
             if (ghost == null && vm.drag == null && (x > st.bounds.width * .92f || x < 0)) { st.sx = head * st.pps - st.bounds.width * .1f; st.clamp() }
         }
     }
-    LaunchedEffect(vm.playing, vm.cursor, p.bpm) { if (!vm.playing) head = (vm.player.heard / framesPerStep(vm.project.bpm)).toFloat() }
-    // Ao arrastar junto às margens, a timeline desliza sozinha.
+    LaunchedEffect(vm.playing, vm.cursor, p.bpm) {
+        if (!vm.playing) head = (vm.player.heard / framesPerStep(vm.project.bpm)).toFloat()
+        val x = head * st.pps - st.sx; if (!vm.playing && st.bounds.width > 0 && (x < 0 || x > st.bounds.width)) { st.sx = head * st.pps - st.bounds.width * .1f; st.clamp() }
+    }
+    LaunchedEffect(vm.opened) { st.sx = 0f; st.sy = 0f }
+    // Ao parar o dedo junto às margens, a timeline desliza sozinha. Só passar por lá não conta.
     val dragging = vm.drag != null || ghost != null
     LaunchedEffect(dragging) {
-        while (dragging) withFrameNanos {
-            val q = vm.drag?.pos?.let { if (st.bounds.contains(it)) it - st.bounds.topLeft else null } ?: ghost?.pos ?: return@withFrameNanos
+        var since = 0L
+        while (dragging) withFrameNanos { now ->
+            val q = vm.drag?.pos?.let { if (st.bounds.contains(it)) it - st.bounds.topLeft else null } ?: ghost?.pos
+            if (q == null) { since = 0; return@withFrameNanos }
             val m = 36 * density.density; val v = 7 * density.density
-            if (q.x > st.bounds.width - m) st.sx += v else if (q.x < m && q.x > 0) st.sx -= v
-            if (q.y > st.bounds.height - m * .6f) st.sy += v / 2 else if (q.y < st.ruler + m * .4f) st.sy -= v / 2
+            val h = if (q.x > st.bounds.width - m) 1 else if (q.x < m * .5f && st.sx > 0) -1 else 0
+            val u = if (q.y > st.bounds.height - m * .6f) 1 else if (q.y < st.ruler + m * .3f && st.sy > 0) -1 else 0
+            if (h == 0 && u == 0) { since = 0; return@withFrameNanos }
+            if (since == 0L) since = now
+            if (now - since < 350_000_000L) return@withFrameNanos
+            st.sx += v * h; st.sy += v / 2 * u
             st.clamp()
         }
     }
