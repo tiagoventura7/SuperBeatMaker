@@ -27,8 +27,11 @@ data class Hit(
     val page: String, val direct: String? = null, val folder: String? = null,
 )
 
+/** Endereço final de um som na internet, pronto a ouvir. */
+class Remote(val url: String, val headers: Map<String, String>)
+
 object Net {
-    private const val UA = "SuperBeatMaker/0.1 (Android; github.com/tiagoventura7/SuperBeatMaker)"
+    private const val UA = "SuperBeatMaker/0.2 (Android; github.com/tiagoventura7/SuperBeatMaker)"
 
     fun open(url: String): HttpURLConnection {
         var u = URL(url)
@@ -48,6 +51,8 @@ object Net {
     /** Repete uma vez: os serviços públicos falham de vez em quando por estarem ocupados. */
     fun text(url: String): String = try { fetch(url) } catch (e: java.io.InterruptedIOException) { if (e is java.net.SocketTimeoutException) fetch(url) else throw e } catch (e: IOException) { Thread.sleep(1500); fetch(url) }
     private fun fetch(url: String) = open(url).run { try { inputStream.bufferedReader().readText() } finally { disconnect() } }
+    /** Segue os redirecionamentos por https, que o leitor do Android nem sempre aceita. */
+    fun resolve(url: String): Remote { val c = open(url); return try { Remote(c.url.toString(), mapOf("User-Agent" to UA)) } finally { c.disconnect() } }
     fun save(url: String, dst: File, progress: (Float) -> Unit) {
         val c = open(url)
         try {
@@ -137,6 +142,23 @@ object Ytdl {
         return try { list(c, target) } catch (e: Exception) { if (e is InterruptedException) throw e; prepare(c, true, status); list(c, target) }
     }
 
+    /** Uma versão nova do motor não resolve conteúdos protegidos, privados ou bloqueados. */
+    private fun hopeless(e: Exception) = e.message.orEmpty().let { m -> listOf("DRM", "Sign in to confirm", "Private video", "members-only", "Unsupported URL").any { it in m } }
+
+    /** Obtém o endereço do som para o ouvir sem o transferir. */
+    fun resolve(c: Context, url: String, status: (String) -> Unit): Remote {
+        prepare(c, status = status)
+        fun go(): Remote {
+            status(tr("A abrir…", "Opening…"))
+            val r = YoutubeDLRequest(url).addOption("--no-playlist").addOption("--no-warnings").addOption("--dump-json")
+                .addOption("-f", "ba[ext=m4a][protocol^=http]/ba[ext=mp3][protocol^=http]/ba[protocol^=http]/ba[protocol^=m3u8]/b[height<=480]/ba/b")
+            val o = JSONObject(YoutubeDL.execute(r, null, null).out.lineSequence().first { it.startsWith("{") })
+            val h = o.optJSONObject("http_headers")
+            return Remote(o.getString("url"), h?.keys()?.asSequence()?.associateWith { h.getString(it) }.orEmpty())
+        }
+        return try { go() } catch (e: Exception) { if (e is InterruptedException || hopeless(e)) throw e; prepare(c, true, status); go() }
+    }
+
     fun download(c: Context, url: String, dir: File, id: String, status: (String) -> Unit, progress: (Float) -> Unit): File {
         prepare(c, status = status)
         fun go(): File {
@@ -149,7 +171,7 @@ object Ytdl {
         }
         status(tr("A transferir…", "Downloading…"))
         return try { go() } catch (e: Exception) {
-            if (e is InterruptedException || e is YoutubeDL.CanceledException) throw e
+            if (e is InterruptedException || e is YoutubeDL.CanceledException || hopeless(e)) throw e
             prepare(c, true, status); status(tr("A transferir…", "Downloading…")); go()
         }
     }

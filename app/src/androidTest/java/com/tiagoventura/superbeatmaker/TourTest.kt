@@ -82,6 +82,20 @@ class TourTest {
             val ok = dev.wait(Until.hasObject(By.desc(ic)), 120000) == true
             Thread.sleep(2500); shot("pesquisa-" + src.lowercase().replace(' ', '-')); report.append("$src pesquisa=$ok\n"); if (!ok) continue
             if (ic == "Abrir") { tap(dev.findObject(By.desc(ic))); if (dev.wait(Until.hasObject(By.desc("Transferir")), 40000) != true) { shot("arquivo-falhou"); report.append("$src faixas=false\n"); dev.pressBack(); continue } }
+            // Ouvir sem transferir, e saltar com o cursor.
+            fun time() = dev.findObject(By.desc(java.util.regex.Pattern.compile("t=\\d+")))?.contentDescription?.substring(2)?.toIntOrNull() ?: -1
+            var heard = false
+            for (k in 0 until if (src == "SoundCloud") 4 else 1) {
+                val o = dev.findObjects(By.descStartsWith("Ouvir ")).getOrNull(k) ?: break; tap(o)
+                if (k == 0) shot("escuta-a-abrir")
+                heard = dev.wait(Until.hasObject(By.desc("Pausar escuta")), 60000) == true; if (heard) break
+            }
+            if (heard) {
+                Thread.sleep(3000); val t1 = time()
+                val b = desc("Posição na música")!!.visibleBounds; dev.click(b.left + b.width() * 6 / 10, b.centerY()); Thread.sleep(2500); val t2 = time()
+                shot("escuta-" + src.lowercase().replace(' ', '-')); report.append("$src escuta=true inicio=$t1 depois-do-salto=$t2\n")
+                desc("Pausar escuta", 1500)?.let { tap(it) }
+            } else { shot("escuta-falhou-" + src.lowercase().replace(' ', '-')); report.append("$src escuta=false\n") }
             // Há faixas protegidas que ninguém pode transferir: tenta algumas antes de desistir.
             var cut = false
             for (k in 0 until if (src == "SoundCloud") 5 else 1) {
@@ -98,5 +112,6 @@ class TourTest {
         report.lines().filter { it.isNotBlank() }.forEach { Log.i("RESULT", it) }
         // Os serviços externos podem estar em baixo: basta que a maioria funcione.
         assertTrue("demasiadas fontes falharam: $report", report.lines().count { it.endsWith("transferencia=true") } >= 2)
+        assertTrue("a escuta falhou: $report", report.lines().count { "escuta=true" in it } >= 2)
     }
 }

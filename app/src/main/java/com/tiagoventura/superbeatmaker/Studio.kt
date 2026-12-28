@@ -19,6 +19,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.tiagoventura.superbeatmaker.audio.Player
 import com.tiagoventura.superbeatmaker.audio.RawAudio
+import com.tiagoventura.superbeatmaker.audio.Stream
 import com.tiagoventura.superbeatmaker.core.*
 import com.tiagoventura.superbeatmaker.net.Hit
 import com.tiagoventura.superbeatmaker.net.Net
@@ -54,6 +55,8 @@ class Studio(app: Application) : AndroidViewModel(app) {
     private val store = Store(app.filesDir)
     private val prefs = app.getSharedPreferences("ui", 0)
     val player = Player()
+    /** Escuta de resultados da pesquisa, sem transferir. */
+    val stream = Stream(app, viewModelScope)
 
     var screen by mutableStateOf(Screen.STUDIO)
     var project by mutableStateOf(store.loadCurrent() ?: Library.demo()); private set
@@ -201,7 +204,7 @@ class Studio(app: Application) : AndroidViewModel(app) {
     fun previewing(on: Boolean) { previewing = if (on) "trim" else null }
     fun previewPcm(p: Pcm) { previewing = "trim"; player.preview(p, true, false) }
     fun stopPreview() { previewing = null; player.preview(null, false, false) }
-    fun quiet() { if (playing) toggle(); stopPreview() }
+    fun quiet() { if (playing) toggle(); stopPreview(); stream.pause() }
 
     fun seenHelp() { firstRun = false; prefs.edit().putBoolean("seen", true).apply() }
 
@@ -341,7 +344,7 @@ class Studio(app: Application) : AndroidViewModel(app) {
     var trim by mutableStateOf<Trim?>(null); private set
     class Trim(val media: Media, val audio: RawAudio, val peaks: FloatArray, val bpm: Double?)
     fun openTrim(m: Media) {
-        quiet()
+        quiet(); stream.stop()
         viewModelScope.launch {
             val t = runCatching { withContext(Dispatchers.Default) {
                 val a = RawAudio(File(store.media, m.id + ".pcm"))
@@ -375,6 +378,6 @@ class Studio(app: Application) : AndroidViewModel(app) {
     }
 
     fun flush() { runCatching { store.saveCurrent(project) } }
-    override fun onCleared() { flush(); player.release(); trim?.audio?.close() }
+    override fun onCleared() { flush(); stream.stop(); player.release(); trim?.audio?.close() }
 }
 private typealias YoutubeCancel = com.yausername.youtubedl_android.YoutubeDL.CanceledException

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +40,7 @@ import com.tiagoventura.superbeatmaker.net.Hit
 import com.tiagoventura.superbeatmaker.net.Net
 import com.tiagoventura.superbeatmaker.net.Source
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -45,7 +48,7 @@ fun SearchScreen(vm: Studio) {
     val keyboard = LocalSoftwareKeyboardController.current
     var library by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) vm.importFile(u) }
-    val back = { if (vm.folder != null && !library) vm.closeFolder() else vm.screen = Screen.STUDIO }
+    val back = { if (vm.folder != null && !library) vm.closeFolder() else { vm.stream.stop(); vm.screen = Screen.STUDIO } }
     BackHandler { back() }
     val go = { keyboard?.hide(); library = false; vm.search() }
     Column(Modifier.fillMaxSize()) {
@@ -90,6 +93,7 @@ fun SearchScreen(vm: Studio) {
                 if (vm.hits.isNotEmpty() && vm.folder == null) item { Note(vm.source.hint) }
             }
         }
+        ListenBar(vm)
     }
 }
 
@@ -108,10 +112,16 @@ fun SearchScreen(vm: Studio) {
 }
 
 @Composable private fun HitRow(vm: Studio, h: Hit) {
-    val d = vm.downloads[h.key]; val have = vm.media.any { it.key == h.key }
-    val act = { if (h.folder != null) vm.openFolder(h) else if (d == null) vm.download(h) }
-    Card(act) {
-        Thumb(h.thumb)
+    val d = vm.downloads[h.key]; val have = vm.media.any { it.key == h.key }; val on = vm.stream.hit?.key == h.key
+    // Tocar no resultado ouve-o; só a seta transfere.
+    Card({ if (h.folder != null) vm.openFolder(h) else vm.stream.play(h) }) {
+        Box(Modifier.semantics(true) { if (h.folder == null) contentDescription = tr("Ouvir ${h.title}", "Listen to ${h.title}") }, Alignment.Center) {
+            Thumb(h.thumb)
+            if (h.folder == null) Box(Modifier.size(34.dp).clip(CircleShape).background(if (on) Ink.accent else Ink.bg.copy(alpha = .78f)), Alignment.Center) {
+                if (on && vm.stream.status != null) CircularProgressIndicator(Modifier.size(20.dp), color = Ink.onAccent, strokeWidth = 2.5.dp)
+                else Icon(if (on && vm.stream.playing) Ic.pause else Ic.play, null, Modifier.size(20.dp), tint = if (on) Ink.onAccent else Ink.text)
+            }
+        }
         Column(Modifier.weight(1f)) {
             Text(h.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 19.sp)
             val err = vm.failed[h.key]
@@ -119,7 +129,37 @@ fun SearchScreen(vm: Studio) {
             else if (err != null) Text(tr("Falhou: ", "Failed: ") + err, color = Color(0xFFFFD84D), fontSize = 13.sp, lineHeight = 17.sp)
             else Text(listOf(h.author, if (h.seconds > 0) clock(h.seconds) else "", h.license.orEmpty()).filter { it.isNotBlank() }.joinToString("  ·  "), color = Ink.dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (d == null) Icon(if (h.folder != null) Ic.folder else if (have) Ic.cut else Ic.download, if (h.folder != null) tr("Abrir", "Open") else if (have) tr("Cortar", "Cut") else tr("Transferir", "Download"), Modifier.padding(end = 6.dp).size(26.dp), tint = Ink.accent)
+        if (d == null) { if (h.folder != null) IconBtn(Ic.folder, tr("Abrir", "Open"), tint = Ink.accent) { vm.openFolder(h) } else IconBtn(if (have) Ic.cut else Ic.download, if (have) tr("Cortar", "Cut") else tr("Transferir", "Download"), tint = Ink.accent) { vm.download(h) } }
+    }
+}
+
+/** Leitor da escuta: barra de tempo com cursor para saltar, antes de decidir transferir. */
+@Composable private fun ListenBar(vm: Studio) {
+    val s = vm.stream; val h = s.hit ?: return
+    var pos by remember(h.key) { mutableIntStateOf(0) }
+    var drag by remember(h.key) { mutableStateOf<Float?>(null) }
+    // Depois de saltar, o leitor demora a responder: mantém o cursor onde o dedo o deixou.
+    var hold by remember(h.key) { mutableLongStateOf(0L) }
+    LaunchedEffect(h.key, s.playing) { while (true) { if (System.currentTimeMillis() > hold && s.status == null) pos = s.position; if (!s.playing) break; delay(150) } }
+    val shown = drag?.toInt() ?: pos; val open = s.status == null && s.error == null
+    Column(Modifier.fillMaxWidth().background(Ink.raised).padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(46.dp).clip(CircleShape).background(Ink.accent).clickable { if (s.error != null) s.play(h) else s.toggle() }.semantics { contentDescription = if (s.playing) tr("Pausar escuta", "Pause listening") else tr("Continuar escuta", "Resume listening") }, Alignment.Center) {
+                if (s.status != null) CircularProgressIndicator(Modifier.size(24.dp), color = Ink.onAccent, strokeWidth = 3.dp) else Icon(if (s.playing) Ic.pause else Ic.play, null, Modifier.size(26.dp), tint = Ink.onAccent)
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                Text(h.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(s.error ?: s.status ?: h.author.ifBlank { tr("A ouvir sem transferir", "Listening without downloading") }, maxLines = if (s.error != null) 3 else 1, overflow = TextOverflow.Ellipsis, color = if (s.error != null) Color(0xFFFFD84D) else Ink.dim, fontSize = 13.sp, lineHeight = 17.sp)
+            }
+            if (h.key !in vm.downloads) IconBtn(if (vm.media.any { it.key == h.key }) Ic.cut else Ic.download, tr("Transferir o que estou a ouvir", "Download what I am hearing"), tint = Ink.accent) { vm.download(h) }
+            IconBtn(Ic.close, tr("Fechar leitor", "Close player"), tint = Ink.dim) { s.stop() }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(clock(shown / 1000), Modifier.widthIn(min = 46.dp).semantics { contentDescription = "t=" + shown / 1000 }, fontSize = 13.sp, textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"))
+            Slider(shown.toFloat().coerceIn(0f, s.duration.coerceAtLeast(1).toFloat()), { drag = it }, Modifier.weight(1f).semantics { contentDescription = tr("Posição na música", "Position in the song") }, enabled = open && s.duration > 0,
+                valueRange = 0f..s.duration.coerceAtLeast(1).toFloat(), onValueChangeFinished = { drag?.let { pos = it.toInt(); hold = System.currentTimeMillis() + 700; s.seek(it.toInt()) }; drag = null })
+            Text(if (s.duration > 0) clock(s.duration / 1000) else "–:––", Modifier.widthIn(min = 46.dp), color = Ink.dim, fontSize = 13.sp, textAlign = TextAlign.Center)
+        }
     }
 }
 
