@@ -64,6 +64,25 @@ object Net {
             } }
         } finally { c.disconnect() }
     }
+    /** Guarda um som já resolvido, por partes: alguns servidores abrandam os pedidos do ficheiro inteiro. */
+    fun save(r: Remote, dst: File, limit: Long) = dst.outputStream().use { o ->
+        val part = 4L shl 20; var at = 0L; var total = Long.MAX_VALUE; val b = ByteArray(1 shl 16)
+        while (at < total) {
+            val c = URL(r.url).openConnection() as HttpURLConnection
+            c.connectTimeout = 15000; c.readTimeout = 20000; r.headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
+            c.setRequestProperty("Accept-Encoding", "identity"); c.setRequestProperty("Range", "bytes=$at-${at + part - 1}")
+            try {
+                val code = c.responseCode
+                if (code == 416) break
+                if (code != 200 && code != 206) throw IOException("HTTP $code")
+                total = if (code == 200) c.contentLengthLong.let { if (it > 0) it else Long.MAX_VALUE } else c.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: Long.MAX_VALUE
+                if (total != Long.MAX_VALUE && total > limit) throw IOException("too large: $total")
+                val before = at
+                c.inputStream.use { i -> while (true) { val k = i.read(b); if (k < 0) break; if (Thread.interrupted()) throw InterruptedException(); o.write(b, 0, k); at += k; if (at > limit) throw IOException("too large") } }
+                if (code == 200 || at == before) break
+            } finally { c.disconnect() }
+        }
+    }
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
     private fun JSONObject.str(k: String) = if (isNull(k)) "" else when (val v = opt(k)) { is JSONArray -> (0 until v.length()).joinToString(", ") { v.optString(it) }; null -> ""; else -> v.toString() }
 

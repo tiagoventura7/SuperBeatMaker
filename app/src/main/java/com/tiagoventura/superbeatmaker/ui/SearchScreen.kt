@@ -5,9 +5,12 @@ import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,12 +25,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -156,10 +165,40 @@ fun SearchScreen(vm: Studio) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(clock(shown / 1000), Modifier.widthIn(min = 46.dp).semantics { contentDescription = "t=" + shown / 1000 }, fontSize = 13.sp, textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"))
-            Slider(shown.toFloat().coerceIn(0f, s.duration.coerceAtLeast(1).toFloat()), { drag = it }, Modifier.weight(1f).semantics { contentDescription = tr("Posição na música", "Position in the song") }, enabled = open && s.duration > 0,
-                valueRange = 0f..s.duration.coerceAtLeast(1).toFloat(), onValueChangeFinished = { drag?.let { pos = it.toInt(); hold = System.currentTimeMillis() + 700; s.seek(it.toInt()) }; drag = null })
+            WaveBar(s.wave, s.waveReady, if (s.duration > 0) shown.toFloat() / s.duration else 0f, open && s.duration > 0, Modifier.weight(1f).height(56.dp),
+                { drag = it * s.duration }, { f -> val ms = (f * s.duration).toInt(); pos = ms; hold = System.currentTimeMillis() + 700; s.seek(ms); drag = null })
             Text(if (s.duration > 0) clock(s.duration / 1000) else "–:––", Modifier.widthIn(min = 46.dp), color = Ink.dim, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
+    }
+}
+
+/** Barra de tempo desenhada com a onda da música. Toca ou arrasta para saltar. */
+@Composable private fun WaveBar(wave: FloatArray, ready: Int, at: Float, enabled: Boolean, modifier: Modifier, move: (Float) -> Unit, end: (Float) -> Unit) {
+    val go by rememberUpdatedState(move); val drop by rememberUpdatedState(end)
+    val label = tr("Posição na música", "Position in the song")
+    Canvas(modifier.semantics {
+        contentDescription = label; progressBarRangeInfo = ProgressBarRangeInfo(at.coerceIn(0f, 1f), 0f..1f)
+        if (enabled) setProgress { drop(it.coerceIn(0f, 1f)); true }
+    }.pointerInput(enabled) {
+        if (!enabled) return@pointerInput
+        val pad = 6.dp.toPx()
+        awaitEachGesture {
+            fun f(x: Float) = ((x - pad) / (size.width - 2 * pad)).coerceIn(0f, 1f)
+            val d = awaitFirstDown(); d.consume(); var last = f(d.position.x); go(last)
+            while (true) { val c = awaitPointerEvent().changes.firstOrNull { it.id == d.id } ?: break; last = f(c.position.x); c.consume(); if (!c.pressed) break; go(last) }
+            drop(last)
+        }
+    }) {
+        val pad = 6.dp.toPx(); val w = size.width - 2 * pad; val mid = size.height / 2; val dx = 4.dp.toPx(); val n = (w / dx).toInt().coerceAtLeast(1)
+        // Músicas gravadas baixinho também enchem a barra.
+        val gain = 1f / (wave.maxOrNull() ?: 1f).coerceAtLeast(.15f); val x = pad + w * at.coerceIn(0f, 1f)
+        for (i in 0 until n) {
+            var v = 0f
+            if (wave.isNotEmpty()) { val a = i * wave.size / n; for (k in a until maxOf(a + 1, (i + 1) * wave.size / n)) if (k < ready) v = maxOf(v, wave[k]) }
+            val h = maxOf(1.5.dp.toPx(), v * gain * (size.height / 2 - 3.dp.toPx())); val px = pad + (i + .5f) * dx
+            drawLine(if (px <= x) Ink.accent else Ink.dim.copy(alpha = if (enabled) .6f else .3f), Offset(px, mid - h), Offset(px, mid + h), 2.6.dp.toPx(), StrokeCap.Round)
+        }
+        if (enabled) { drawLine(Ink.text, Offset(x, 2.dp.toPx()), Offset(x, size.height - 2.dp.toPx()), 2.5.dp.toPx(), StrokeCap.Round); drawCircle(Ink.text, 6.dp.toPx(), Offset(x, mid)) }
     }
 }
 

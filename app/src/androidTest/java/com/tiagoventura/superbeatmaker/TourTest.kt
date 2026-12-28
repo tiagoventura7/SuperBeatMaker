@@ -88,14 +88,14 @@ class TourTest {
             fun time() = runCatching { fresh(); dev.findObject(By.desc(java.util.regex.Pattern.compile("t=\\d+")))?.contentDescription?.substring(2)?.toIntOrNull() }.getOrNull() ?: -1
             var heard = false
             for (k in if (src == "SoundCloud") 0..3 else if (src == "Openverse") 1..2 else 0..0) {
-                val o = dev.findObjects(By.descStartsWith("Ouvir ")).getOrNull(k) ?: break; tap(o)
+                val o = dev.findObjects(By.descStartsWith("Ouvir ")).getOrNull(k) ?: break; tap(o); Thread.sleep(2500)
                 if (k == 0 && src == "SoundCloud") shot("escuta-a-abrir")
                 val end = System.currentTimeMillis() + 60000
                 while (!heard && System.currentTimeMillis() < end && !dev.hasObject(By.textStartsWith("Não foi possível ouvir")) && !dev.hasObject(By.textContains("protegido"))) { heard = dev.hasObject(By.desc("Pausar escuta")) && time() > 0; Thread.sleep(300) }
                 if (heard) break
             }
             if (heard) {
-                Thread.sleep(3000); val t1 = time()
+                Thread.sleep(if (src == "SoundCloud") 25000 else if (src == "Openverse") 9000 else 3000); val t1 = time()
                 val b = desc("Posição na música")!!.visibleBounds; dev.click(b.left + b.width() * 6 / 10, b.centerY()); Thread.sleep(2500); val t2 = time()
                 shot("escuta-" + src.lowercase().replace(' ', '-')); report.append("$src escuta=true inicio=$t1 depois-do-salto=$t2\n")
                 runCatching { desc("Pausar escuta", 1500)?.let { tap(it) } }

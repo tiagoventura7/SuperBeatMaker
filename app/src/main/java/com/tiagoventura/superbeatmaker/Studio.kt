@@ -304,9 +304,9 @@ class Studio(app: Application) : AndroidViewModel(app) {
     private val dlJobs = HashMap<String, Job>()
     fun cancelDownload(key: String) { Ytdl.cancel(key); dlJobs[key]?.cancel() }
 
-    fun download(h: Hit) = import(h.key, h.title, h.author, h.page, h.license.orEmpty()) { dir, prog, status ->
-        if (h.direct != null) File(dir, "audio").also { Net.save(h.direct, it, prog) } else Ytdl.download(ctx, h.page, dir, h.key, status, prog)
-    }
+    fun download(h: Hit) { val got = stream.received(h.key); import(h.key, h.title, h.author, h.page, h.license.orEmpty()) { dir, prog, status ->
+        if (got != null && got.exists()) got.copyTo(File(dir, "audio")) else if (h.direct != null) File(dir, "audio").also { Net.save(h.direct, it, prog) } else Ytdl.download(ctx, h.page, dir, h.key, status, prog)
+    } }
     fun importFile(u: Uri) {
         val name = runCatching { ctx.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull() ?: tr("Ficheiro", "File")
         import("file-$u", name.substringBeforeLast('.'), tr("Do telemóvel", "From this phone"), "", "") { dir, _, _ -> File(dir, "audio").also { f -> ctx.contentResolver.openInputStream(u)!!.use { i -> f.outputStream().use { i.copyTo(it) } } } }

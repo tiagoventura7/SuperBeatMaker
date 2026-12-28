@@ -5,6 +5,7 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import com.tiagoventura.superbeatmaker.core.Pcm
 import com.tiagoventura.superbeatmaker.core.SR
@@ -50,7 +51,9 @@ object Media {
     }
 
     /** Descodifica a faixa de áudio de qualquer ficheiro de som ou vídeo suportado pelo Android. */
-    fun decode(src: File, dst: File, progress: (Float) -> Unit) {
+    fun decode(src: File, dst: File, progress: (Float) -> Unit) = BufferedOutputStream(FileOutputStream(dst), 1 shl 18).use { decode(src, it, progress) }
+
+    fun decode(src: File, out: OutputStream, progress: (Float) -> Unit) {
         val ex = MediaExtractor()
         try {
             ex.setDataSource(src.path)
@@ -62,7 +65,7 @@ object Media {
             val codec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME)!!)
             try {
                 codec.configure(fmt, null, null, 0); codec.start()
-                BufferedOutputStream(FileOutputStream(dst), 1 shl 18).use { out ->
+                run {
                     var rs = Resampler(fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE), out)
                     var ch = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT); var isFloat = false
                     val info = MediaCodec.BufferInfo(); var eosIn = false
@@ -119,6 +122,23 @@ object Media {
             val a = x.toInt().coerceIn(-32768, 32767); val c = y.toInt().coerceIn(-32768, 32767)
             b[0] = a.toByte(); b[1] = (a shr 8).toByte(); b[2] = c.toByte(); b[3] = (c shr 8).toByte(); out.write(b)
         }
+    }
+
+    fun seconds(f: File): Double = MediaMetadataRetriever().let { r -> try { r.setDataSource(f.path); (r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) / 1000.0 } catch (e: RuntimeException) { 0.0 } finally { r.release() } }
+
+    /** Recebe o som descodificado e só guarda os picos, avisando à medida que a onda cresce. */
+    class PeakSink(seconds: Double, points: Int, private val grown: (FloatArray, Int) -> Unit) : OutputStream() {
+        private val peaks = FloatArray(points)
+        private val per = (seconds * SR / points).toInt().coerceAtLeast(1)
+        private var n = 0; private var at = 0; private var top = 0
+        override fun write(b: Int) = Unit
+        override fun write(b: ByteArray) {
+            if (at >= peaks.size) return
+            val l = abs((b[0].toInt() and 255) or (b[1].toInt() shl 8)); val r = abs((b[2].toInt() and 255) or (b[3].toInt() shl 8))
+            top = max(top, max(l, r))
+            if (++n == per) { peaks[at++] = top / 32768f; n = 0; top = 0; if (at % 10 == 0 || at == peaks.size) { if (Thread.interrupted()) throw InterruptedException(); grown(peaks.copyOf(), at) } }
+        }
+        fun finish() { if (at < peaks.size && n > 0) peaks[at++] = top / 32768f; grown(peaks.copyOf(), peaks.size) }
     }
 
     fun wavHeader(dataBytes: Int): ByteArray = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
