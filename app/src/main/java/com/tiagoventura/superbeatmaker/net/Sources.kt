@@ -186,7 +186,7 @@ object Ytdl {
             m.startsWith("HTTP 429") || m.startsWith("HTTP 5") || e is java.net.SocketTimeoutException -> tr("O serviço está ocupado. Tenta daqui a pouco.", "The service is busy. Try again shortly.")
             m == "HTTP 401" || m == "HTTP 403" -> tr("O site não permite transferir este conteúdo.", "The site does not allow this content to be downloaded.")
             "DRM" in m -> tr("Este conteúdo está protegido e não pode ser transferido.", "This content is protected and cannot be downloaded.")
-            "Private video" in m || "members-only" in m || "unavailable" in m -> tr("Este conteúdo é privado ou não está disponível.", "This content is private or unavailable.")
+            "Private video" in m || "members-only" in m || "unavailable" in m || "t available" in m -> tr("Este conteúdo é privado ou não está disponível.", "This content is private or unavailable.")
             "Unsupported URL" in m || "is not a valid URL" in m -> tr("Este endereço não é suportado.", "This address is not supported.")
             "Unable to resolve" in m || "resolve host" in m || "Failed to resolve" in m || e is java.net.UnknownHostException -> tr("Sem ligação à internet.", "No internet connection.")
             else -> (m.lineSequence().lastOrNull { "ERROR" in it } ?: m.lineSequence().lastOrNull { it.isNotBlank() } ?: e.javaClass.simpleName).removePrefix("ERROR: ").take(180)

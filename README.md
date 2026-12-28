@@ -2,9 +2,9 @@
 
 App Android para criar instrumentais (beats) a arrastar samples para uma timeline, ao estilo dos antigos programas eJay. Também pesquisa e transfere músicas e vídeos para lhes recortares trechos.
 
-| Timeline a tocar | Blocos e trechos teus | Pesquisa | Corte do trecho |
+| Timeline a tocar | Blocos e trechos teus | Pesquisa e escuta | Corte do trecho |
 |---|---|---|---|
-| <img src="docs/prints/estudio.png" width="200" alt="Timeline a tocar"> | <img src="docs/prints/blocos.png" width="200" alt="Blocos e trechos teus"> | <img src="docs/prints/pesquisa.png" width="200" alt="Pesquisa"> | <img src="docs/prints/corte.png" width="200" alt="Corte do trecho"> |
+| <img src="docs/prints/estudio.png" width="200" alt="Timeline a tocar"> | <img src="docs/prints/blocos.png" width="200" alt="Blocos e trechos teus"> | <img src="docs/prints/escuta.png" width="200" alt="Pesquisa e escuta"> | <img src="docs/prints/corte.png" width="200" alt="Corte do trecho"> |
 
 ![Vista horizontal](docs/prints/horizontal.png)
 
@@ -21,13 +21,14 @@ Descarrega o APK na página de [Releases](https://github.com/tiagoventura7/Super
 - **90 sons incluídos**, em 10 categorias: bateria, percussão, batidas soltas, baixo, teclas, sintetizador, guitarra, pads, voz e efeitos. São todos sintetizados pela própria app ao tempo e tom do projeto, por isso encaixam sempre e não têm direitos de terceiros.
 - **Timeline de 12 pistas** com arrastar, mover, repetir, dividir e duplicar blocos, volume por bloco e por pista, balanço, mudo, solo, zoom, zona de repetição e anular/refazer.
 - **Pesquisa** no YouTube, SoundCloud, Openverse (Freesound, Jamendo, Wikimedia) e Internet Archive, mais links de centenas de outros sites e ficheiros do telemóvel.
+- **Ouvir antes de transferir**: toca num resultado para o ouvir, com barra de tempo e cursor para saltar a qualquer ponto.
 - **Corte de trechos** com forma de onda, deteção de BPM e ajuste automático ao tempo do projeto sem mudar o tom.
 - **Exportação** em M4A ou WAV e projetos guardados no telemóvel.
 - Em português, e em inglês nos telemóveis noutros idiomas.
 
 ## Limitações desta versão
 
-- As transferências do **YouTube** ainda não foram confirmadas do princípio ao fim: a pesquisa funciona, mas o YouTube recusa os servidores onde a app é testada. SoundCloud, Openverse, Internet Archive e links diretos foram testados com sucesso.
+- A escuta e as transferências do **YouTube** ainda não foram confirmadas do princípio ao fim: a pesquisa funciona, mas o YouTube recusa os servidores onde a app é testada. SoundCloud, Openverse, Internet Archive e links diretos foram testados com sucesso.
 - Conteúdos com proteção DRM, privados ou em direto não podem ser transferidos.
 - De cada música são usados, no máximo, os primeiros 20 minutos, e cada trecho pode ter até 90 segundos.
 - Dos vídeos aproveita-se o som; a imagem não é usada.
