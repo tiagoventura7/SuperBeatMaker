@@ -16,5 +16,5 @@ for t in tour search; do
   adb logcat -d -s TOUR RESULT AndroidRuntime SBM > shots/$t-log.txt
   adb pull /sdcard/shots shots/$t; adb shell rm -rf /sdcard/shots
 done
-grep -E "RESULT|SBM" shots/search-log.txt | cut -c1-400
+grep -hE "RESULT|SBM .*(Exception|sem )" shots/*-log.txt | cut -c1-1500
 exit $FAIL

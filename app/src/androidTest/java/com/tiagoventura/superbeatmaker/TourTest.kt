@@ -39,6 +39,8 @@ class TourTest {
                 Thread.sleep(700)
             } catch (e: StaleObjectException) { Thread.sleep(300) }
         }
+        val seen = dev.findObjects(By.pkg(pkg).desc(java.util.regex.Pattern.compile(".+"))).mapNotNull { runCatching { it.contentDescription + "@" + it.visibleBounds.toShortString() }.getOrNull() }
+        Log.w("RESULT", "sem $s; visíveis: $seen"); shot("sem-botao")
         tap(desc(s))
     }
     @Before fun launch() {

@@ -71,7 +71,7 @@ object Net {
         }
     }
     fun archive(q: String): List<Hit> {
-        val qq = enc("($q) AND mediatype:(audio OR movies)")
+        val qq = enc("($q) AND mediatype:(audio OR movies) AND NOT access-restricted-item:true")
         val a = JSONObject(text("https://archive.org/advancedsearch.php?q=$qq&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&rows=25&page=1&output=json")).getJSONObject("response").getJSONArray("docs")
         return (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
             val id = o.str("identifier")
@@ -86,7 +86,7 @@ object Net {
     }
     fun archiveFiles(h: Hit): List<Hit> {
         val f = JSONObject(text("https://archive.org/metadata/${h.folder}")).optJSONArray("files") ?: return emptyList()
-        val all = (0 until f.length()).map { f.getJSONObject(it) }
+        val all = (0 until f.length()).map { f.getJSONObject(it) }.filter { it.str("private") != "true" }
         for (ext in listOf("mp3", "ogg", "m4a", "flac", "wav", "mp4")) {
             val m = all.filter { it.str("name").endsWith(".$ext", true) }
             if (m.isEmpty()) continue
@@ -162,6 +162,7 @@ object Ytdl {
             m == "no-audio" -> tr("Este ficheiro não tem som.", "This file has no sound.")
             "Sign in to confirm" in m || "not a bot" in m -> tr("O YouTube está a pedir início de sessão nesta rede. Tenta noutra rede ou mais tarde.", "YouTube is asking for a sign-in on this network. Try another network or later.")
             m.startsWith("HTTP 429") || m.startsWith("HTTP 5") || e is java.net.SocketTimeoutException -> tr("O serviço está ocupado. Tenta daqui a pouco.", "The service is busy. Try again shortly.")
+            m == "HTTP 401" || m == "HTTP 403" -> tr("O site não permite transferir este conteúdo.", "The site does not allow this content to be downloaded.")
             "DRM" in m -> tr("Este conteúdo está protegido e não pode ser transferido.", "This content is protected and cannot be downloaded.")
             "Private video" in m || "members-only" in m || "unavailable" in m -> tr("Este conteúdo é privado ou não está disponível.", "This content is private or unavailable.")
             "Unsupported URL" in m || "is not a valid URL" in m -> tr("Este endereço não é suportado.", "This address is not supported.")
