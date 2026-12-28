@@ -45,7 +45,9 @@ object Net {
         }
         throw IOException("redirects")
     }
-    fun text(url: String) = open(url).run { try { inputStream.bufferedReader().readText() } finally { disconnect() } }
+    /** Repete uma vez: os serviços públicos falham de vez em quando por estarem ocupados. */
+    fun text(url: String): String = try { fetch(url) } catch (e: java.io.InterruptedIOException) { if (e is java.net.SocketTimeoutException) fetch(url) else throw e } catch (e: IOException) { Thread.sleep(1500); fetch(url) }
+    private fun fetch(url: String) = open(url).run { try { inputStream.bufferedReader().readText() } finally { disconnect() } }
     fun save(url: String, dst: File, progress: (Float) -> Unit) {
         val c = open(url)
         try {
@@ -159,6 +161,7 @@ object Ytdl {
         return when {
             m == "no-audio" -> tr("Este ficheiro não tem som.", "This file has no sound.")
             "Sign in to confirm" in m || "not a bot" in m -> tr("O YouTube está a pedir início de sessão nesta rede. Tenta noutra rede ou mais tarde.", "YouTube is asking for a sign-in on this network. Try another network or later.")
+            m.startsWith("HTTP 429") || m.startsWith("HTTP 5") || e is java.net.SocketTimeoutException -> tr("O serviço está ocupado. Tenta daqui a pouco.", "The service is busy. Try again shortly.")
             "DRM" in m -> tr("Este conteúdo está protegido e não pode ser transferido.", "This content is protected and cannot be downloaded.")
             "Private video" in m || "members-only" in m || "unavailable" in m -> tr("Este conteúdo é privado ou não está disponível.", "This content is private or unavailable.")
             "Unsupported URL" in m || "is not a valid URL" in m -> tr("Este endereço não é suportado.", "This address is not supported.")
