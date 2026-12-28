@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -27,14 +28,16 @@ class TourTest {
     private fun text(s: String, t: Long = 8000): UiObject2? = dev.wait(Until.findObject(By.textContains(s)), t)
     private fun tap(o: UiObject2?) { assertNotNull("elemento em falta", o); val r = o!!.visibleBounds; dev.click(r.centerX(), r.centerY()); Thread.sleep(400) }
 
-    private fun chipRow(s: String, ref: String) {
-        repeat(4) { dev.findObject(By.desc(s))?.let { tap(it); return }; val y = desc(ref)?.visibleBounds?.centerY() ?: desc("Openverse")!!.visibleBounds.centerY(); dev.swipe(dev.displayWidth * 9 / 10, y, dev.displayWidth / 3, y, 25); Thread.sleep(600) }
-        tap(desc(s))
-    }
-    private fun chip(s: String) {
-        repeat(5) {
-            desc(s, 700)?.let { if (it.visibleBounds.width() > 40) { tap(it); return } }
-            val y = desc("Pesquisar músicas e vídeos")!!.visibleBounds.centerY(); dev.swipe(dev.displayWidth * 9 / 10, y, dev.displayWidth / 2, y, 25); Thread.sleep(600)
+    /** Procura um botão numa fila horizontal, deslizando-a devagar para não saltar por cima dele. */
+    private fun chip(s: String, row: String = "Pesquisar músicas e vídeos") {
+        for (dir in listOf(1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1)) {
+            try {
+                val o = desc(s, 600)
+                if (o != null && o.visibleBounds.width() > 60) { tap(o); return }
+                val y = (desc(row, 600) ?: desc("Openverse", 600) ?: desc("Internet Archive", 600) ?: desc("Link", 600))!!.visibleBounds.centerY(); val w = dev.displayWidth
+                if (dir > 0) dev.swipe(w * 9 / 10, y, w * 6 / 10, y, 60) else dev.swipe(w * 6 / 10, y, w * 9 / 10, y, 60)
+                Thread.sleep(700)
+            } catch (e: StaleObjectException) { Thread.sleep(300) }
         }
         tap(desc(s))
     }
@@ -72,15 +75,20 @@ class TourTest {
         val report = StringBuilder()
         for ((src, q) in listOf("Openverse" to "piano loop", "Internet Archive" to "jazz", "SoundCloud" to "drum break", "YouTube" to "creative commons funk music", "Link" to "https://archive.org/details/testmp3testfile")) {
             if (desc("Iniciar pesquisa", 1500) == null) tap(desc("Pesquisar músicas e vídeos"))
-            if (src == "YouTube") dev.findObject(By.desc("SoundCloud"))?.let { val r = it.visibleBounds; dev.swipe(r.left, r.centerY(), dev.displayWidth - 40, r.centerY(), 20); Thread.sleep(500) }
-            if (src == "Link") chipRow("Link", "SoundCloud") else tap(desc(src)); val f = dev.wait(Until.findObject(By.clazz("android.widget.EditText")), 5000); assertNotNull("caixa de pesquisa", f); f.text = q; Thread.sleep(300); tap(desc("Iniciar pesquisa"))
+            chip(src, "SoundCloud"); val f = dev.wait(Until.findObject(By.clazz("android.widget.EditText")), 5000); assertNotNull("caixa de pesquisa", f); f.text = q; Thread.sleep(300); tap(desc("Iniciar pesquisa"))
             val ic = if (src == "Internet Archive") "Abrir" else "Transferir"
             val ok = dev.wait(Until.hasObject(By.desc(ic)), 120000) == true
             Thread.sleep(2500); shot("pesquisa-" + src.lowercase().replace(' ', '-')); report.append("$src pesquisa=$ok\n"); if (!ok) continue
             if (ic == "Abrir") { tap(dev.findObject(By.desc(ic))); if (dev.wait(Until.hasObject(By.desc("Transferir")), 40000) != true) { shot("arquivo-falhou"); report.append("$src faixas=false\n"); dev.pressBack(); continue } }
-            tap(dev.findObject(By.desc("Transferir"))); Thread.sleep(1500); shot("a-transferir")
-            dev.wait(Until.hasObject(By.text(java.util.regex.Pattern.compile("Pôr na timeline|Falhou.*", java.util.regex.Pattern.DOTALL))), 240000)
-            val cut = text("Pôr na timeline", 500) != null
+            // Há faixas protegidas que ninguém pode transferir: tenta algumas antes de desistir.
+            var cut = false
+            for (k in 0 until if (src == "SoundCloud") 5 else 1) {
+                val o = dev.findObjects(By.desc("Transferir")).getOrNull(k) ?: break
+                tap(o); if (k == 0) { Thread.sleep(1200); shot("a-transferir") }
+                val end = System.currentTimeMillis() + 200000
+                while (System.currentTimeMillis() < end && !cut && dev.findObjects(By.textStartsWith("Falhou")).size <= k) { cut = dev.hasObject(By.text("Pôr na timeline")); Thread.sleep(500) }
+                if (cut) break
+            }
             shot((if (cut) "corte-" else "falhou-") + src.lowercase().replace(' ', '-')); report.append("$src transferencia=$cut\n")
             if (cut) { tap(text("Ouvir")); Thread.sleep(1500); shot("a-ouvir"); tap(text("Pôr na timeline")); assertNotNull("trecho na timeline", desc("Duplicar")); Thread.sleep(1200); shot("trecho-na-timeline") }
         }
