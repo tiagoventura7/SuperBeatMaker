@@ -89,6 +89,20 @@ class TourTest {
         dev.setOrientationLeft(); Thread.sleep(1500); shot("horizontal"); dev.setOrientationNatural(); Thread.sleep(1500)
     }
 
+    @Test fun voice() {
+        text("Começar", 3000)?.let { tap(it) }; Thread.sleep(3000)
+        shot("botao-gravar"); tap(desc("Gravar voz")); shot("gravar"); tap(desc("Iniciar gravação"))
+        val ok = dev.wait(Until.findObject(By.res(java.util.regex.Pattern.compile(".*permission_allow_foreground_only_button"))), 8000); shot("autorizacao"); if (ok != null) tap(ok)
+        Thread.sleep(700); shot("contagem"); Thread.sleep(5000); assertNotNull("não está a gravar", desc("Parar gravação")); shot("a-gravar"); tap(desc("Parar gravação"))
+        assertNotNull("revisão", text("Guardar em Os meus", 8000)); shot("revisao"); tap(desc("Ouvir gravação")); Thread.sleep(900); shot("a-ouvir"); tap(text("Guardar em Os meus")); Thread.sleep(1200); shot("em-os-meus")
+        // Arrastar a gravação da biblioteca para a pista 7.
+        val a = desc("Som Voz 1")!!.visibleBounds; val tl = desc("Timeline")!!.visibleBounds; val d = ins.targetContext.resources.displayMetrics.density
+        dev.swipe(a.centerX() - 60, a.centerY(), tl.left + (120 * d).toInt(), tl.top + ((30 + 46 * 6 + 23) * d).toInt(), 40); Thread.sleep(900); shot("voz-na-timeline"); assertNotNull("voz arrastada", desc("Duplicar"))
+        // Por cima da mix, a gravação tem de cair no sítio onde foi feita.
+        tap(desc("Fechar")); tap(desc("Voltar ao início")); tap(desc("Gravar voz")); tap(desc("Tocar a mix")); shot("gravar-com-mix"); tap(desc("Iniciar gravação")); Thread.sleep(6500); shot("a-gravar-com-mix"); tap(desc("Parar gravação"))
+        assertNotNull(text("Pôr na timeline", 8000)); shot("revisao-com-mix"); tap(text("Pôr na timeline")); Thread.sleep(1200); assertNotNull("voz na mix", desc("Duplicar")); shot("voz-na-mix")
+    }
+
     @Test fun search() {
         text("Começar", 3000)?.let { tap(it) }
         val report = StringBuilder()

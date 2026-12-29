@@ -58,6 +58,9 @@ class Studio(app: Application) : AndroidViewModel(app) {
     /** Escuta de resultados da pesquisa, sem transferir. */
     val stream = Stream(app, viewModelScope)
 
+    /** Gravação de voz pelo microfone. */
+    val mic by lazy { Mic(this, viewModelScope) }
+
     var screen by mutableStateOf(Screen.STUDIO)
     var project by mutableStateOf(store.loadCurrent() ?: Library.demo()); private set
     var selected by mutableStateOf<Long?>(null)
@@ -215,6 +218,10 @@ class Studio(app: Application) : AndroidViewModel(app) {
     }
     /** Liga a escuta do corte; o ecrã de corte envia o som logo a seguir. */
     fun previewing(on: Boolean) { previewing = if (on) "trim" else null }
+    /** Toca a mix a partir do cursor, sem repetir, para gravar por cima. */
+    fun startMix() { if (player.heard >= stepToFrame(project.endStep, project.bpm)) player.seek(0); player.play(); playing = true }
+    fun stopMix() { if (playing) { player.pause(); playing = false; cursor = cursorStep(); jumps++ }; updateLoop() }
+    fun previewTake(p: Pcm) { previewing = "mic"; player.preview(p, false, false) }
     fun previewPcm(p: Pcm) { previewing = "trim"; player.preview(p, true, false) }
     fun stopPreview() { previewing = null; player.preview(null, false, false) }
     fun quiet() { if (playing) toggle(); stopPreview(); stream.pause() }
@@ -374,13 +381,31 @@ class Studio(app: Application) : AndroidViewModel(app) {
     fun keep(name: String, raw: Pcm, steps: Int, place: Boolean) {
         val m = trim?.media ?: return
         viewModelScope.launch {
-            val s = Mine("my-" + UUID.randomUUID().toString().take(12), name.trim().ifBlank { m.title }, steps, raw.frames, listOf(m.title, m.author, m.page).filter { it.isNotBlank() }.joinToString(" · "), m.license)
-            val ok = withContext(Dispatchers.IO) { runCatching { Codec.writeRaw(raw, File(store.samples, s.id + ".pcm")) }.isSuccess }
-            if (!ok) { message = tr("Não foi possível guardar. Verifica o espaço livre.", "Could not save. Check your free space."); return@launch }
-            stopPreview(); mine = listOf(s) + mine; store.saveMine(mine); category = Cat.MINE; screen = Screen.STUDIO
+            val s = addMine(name.trim().ifBlank { m.title }, raw, steps, listOf(m.title, m.author, m.page).filter { it.isNotBlank() }.joinToString(" · "), m.license) ?: return@launch
             if (place) { val t = tile(s.id)!!; val at = cursorStep() / STEPS_PER_BEAT * STEPS_PER_BEAT; drop(t, Edit.freeTrack(project, at, t.steps), at) }
             else message = tr("Guardado em Os meus.", "Saved to Mine.")
         }
+    }
+    private suspend fun addMine(name: String, raw: Pcm, steps: Int, origin: String, license: String): Mine? {
+        val s = Mine("my-" + UUID.randomUUID().toString().take(12), name, steps, raw.frames, origin, license)
+        val ok = withContext(Dispatchers.IO) { runCatching { Codec.writeRaw(raw, File(store.samples, s.id + ".pcm")) }.isSuccess }
+        if (!ok) { message = tr("Não foi possível guardar. Verifica o espaço livre.", "Could not save. Check your free space."); return null }
+        stopPreview(); mine = listOf(s) + mine; store.saveMine(mine); category = Cat.MINE; screen = Screen.STUDIO
+        return s
+    }
+    /** Guarda a gravação em Os meus e, se pedido, põe-na na timeline: no sítio onde foi cantada ou no cursor. */
+    fun keepTake(name: String, t: Take, place: Boolean) = viewModelScope.launch {
+        val s = addMine(name.trim().ifBlank { mic.suggestedName() }, t.pcm, 0, tr("Gravação do microfone", "Microphone recording"), "") ?: return@launch
+        mic.close()
+        if (place) { val x = tile(s.id)!!; val at = t.step ?: (cursorStep() / STEPS_PER_BEAT * STEPS_PER_BEAT); drop(x, Edit.freeTrack(project, at, x.steps), at) }
+        else message = tr("Guardado em Os meus. Arrasta-o para a timeline.", "Saved to Mine. Drag it onto the timeline.")
+    }
+    /** Leva a gravação para o ecrã de corte, onde se pode escolher só uma parte ou ajustá-la ao tempo. */
+    fun cutTake(name: String, t: Take) = viewModelScope.launch {
+        val id = "m" + UUID.randomUUID().toString().take(12); val f = File(store.media, "$id.pcm")
+        if (withContext(Dispatchers.IO) { runCatching { Codec.writeRaw(t.pcm, f) }.isFailure }) { f.delete(); message = tr("Não foi possível guardar. Verifica o espaço livre.", "Could not save. Check your free space."); return@launch }
+        val m = Media(id, "rec-$id", name.trim().ifBlank { mic.suggestedName() }, tr("Gravação do microfone", "Microphone recording"), t.pcm.frames / SR.toDouble(), "", "", f.length())
+        media = listOf(m) + media; store.saveMedia(media); mic.close(); openTrim(m)
     }
     fun mineInfo(id: String) = mine.firstOrNull { it.id == id }
     fun usage(id: String) = (if (project.clips.any { it.sampleId == id }) listOf(tr("projeto aberto", "open project")) else emptyList()) + store.usersOf(id)

@@ -2,6 +2,7 @@ package com.tiagoventura.superbeatmaker.audio
 
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioTimestamp
 import android.media.AudioTrack
 import android.os.Process
 import com.tiagoventura.superbeatmaker.core.Arrangement
@@ -24,6 +25,10 @@ class Player {
     private var prevLoop = false
     private var prevPos = 0
     private var alive = true
+    @Volatile private var out: AudioTrack? = null
+    // Correspondência entre o que já foi enviado para a placa de som e a posição na música.
+    private var markPos = 0L
+    private var markWritten = -1L
 
     /** Posição que está a ser ouvida, em frames. */
     @Volatile var heard = 0L; private set
@@ -46,6 +51,13 @@ class Player {
         previewHeard = prevPos
         lock.notifyAll()
     }
+    /** Ponto da música que saía do altifalante no instante [nanos], contando com o atraso do telemóvel. */
+    fun songAt(nanos: Long): Double? = synchronized(lock) {
+        val t = out ?: return null; val ts = AudioTimestamp()
+        if (!playing || markWritten < 0 || !t.getTimestamp(ts) || ts.framePosition <= 0) return null
+        val heardFrames = ts.framePosition + (nanos - ts.nanoTime) * SR / 1e9
+        (markPos - (markWritten - heardFrames)).takeIf { kotlin.math.abs(it - heard) < SR }
+    }
     fun release() = synchronized(lock) { alive = false; lock.notifyAll() }
 
     private fun run() {
@@ -56,12 +68,13 @@ class Player {
         val track = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             .setAudioFormat(fmt).setBufferSizeInBytes(size).setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY).build()
+        out = track
         val f = FloatArray(block * 2); val s = ShortArray(block * 2)
         var written = 0L; var idle = 0; var running = false
         while (true) {
             var stopped = false; var prevDone = false
             synchronized(lock) {
-                if (!alive) { track.release(); return }
+                if (!alive) { out = null; track.release(); return }
                 if (!playing && prev == null && idle > 12) {
                     if (running) { track.pause(); track.flush(); written = 0; running = false }
                     while (alive && !playing && prev == null) lock.wait()
@@ -83,6 +96,7 @@ class Player {
                         Mixer.mix(arr, gains, pos, n, f, done * 2)
                         pos += n; done += n
                     }
+                    markPos = pos; markWritten = if (playing) written + block else -1
                     if (playing) {
                         var h = pos - queued - block
                         if (looping && h < loopStart && pos >= loopStart) h += loopEnd - loopStart

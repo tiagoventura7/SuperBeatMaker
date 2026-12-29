@@ -40,6 +40,15 @@ class CoreTest {
         assertNull(com.tiagoventura.superbeatmaker.net.Updater.pick(j, "0.9.0", listOf("arm64-v8a")))
         assertTrue(com.tiagoventura.superbeatmaker.net.Updater.newer("0.10.0", "0.9.9"))
     }
+    @Test fun takeIsTrimmedAndLinedUpWithTheSong() {
+        val m = ShortArray(SR * 4); val hit = SR * 2; for (i in hit until hit + 4000) m[i] = 8000
+        val free = Take.of(m, null, 120); assertNull(free.step); assertTrue(free.pcm.frames < SR); assertTrue(free.pcm.data.max() > 28000)
+        // Primeira amostra a 1000 frames da música: o ataque tem de ficar em 1000 + hit.
+        val t = Take.of(m, 1000.0, 120); val at = stepToFrame(t.step!!, 120) + (0 until t.pcm.frames).first { t.pcm.data[2 * it] > 20000 }
+        assertEquals(1000.0 + hit, at.toDouble(), 3.0)
+        val early = Take.of(ShortArray(SR) { 5000 }, -10000.0, 120); assertEquals(0, early.step); assertEquals(SR - 10000, early.pcm.frames)
+        assertTrue(Take.of(ShortArray(SR), null, 120).quiet)
+    }
     @Test fun everyBuiltinFillsItsLengthAndIsAudible() {
         for (b in Library.all) {
             val p = Library.render(b, 97, 3)

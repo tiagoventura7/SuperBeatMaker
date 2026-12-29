@@ -88,6 +88,7 @@ fun StudioScreen(vm: Studio) {
     }
     track?.let { i -> TrackDialog(vm, i) { track = null } }
     ExportStatus(vm)
+    MicDialog(vm)
 }
 
 @Composable private fun RowScope.ProjectBar(vm: Studio, fill: Boolean, open: (Dlg) -> Unit) {
@@ -155,6 +156,7 @@ fun keyName(k: Int) = tr(notes[k + 5] + " m", notesEn[k + 5] + "m")
             Row(Modifier.clip(RoundedCornerShape(10.dp)).background(Ink.text).clickable { vm.quiet(); vm.screen = Screen.SEARCH }.semantics(true) { contentDescription = tr("Pesquisar músicas e vídeos", "Search music and videos") }.height(40.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 Icon(Ic.search, null, Modifier.size(20.dp), tint = Ink.onAccent); Text(tr("Pesquisar", "Search"), color = Ink.onAccent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFE5233B)).clickable { vm.mic.open() }.semantics { contentDescription = tr("Gravar voz", "Record voice") }, Alignment.Center) { Icon(Ic.mic, null, Modifier.size(22.dp), tint = Color.White) }
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
                 (listOf(Cat.MINE) + Cat.entries.filter { it != Cat.MINE }).forEach { c -> Chip(tr(c.pt, c.en), vm.category == c, color = Color(c.color)) { vm.category = c } }
             }
@@ -162,7 +164,7 @@ fun keyName(k: Int) = tr(notes[k + 5] + " m", notesEn[k + 5] + "m")
         val tiles = vm.tiles(vm.category)
         val h = (46 * rows + 6 * (rows - 1) + 16).dp
         if (tiles.isEmpty()) Box(Modifier.fillMaxWidth().height(h).padding(horizontal = 24.dp), Alignment.Center) {
-            Text(tr("Ainda não tens samples teus. Toca em Pesquisar, escolhe uma música ou vídeo e recorta um trecho.", "You have no samples yet. Tap Search, pick a song or video and cut out a section."), color = Ink.dim, fontSize = 14.sp)
+            Text(tr("Ainda não tens samples teus. Grava a tua voz no botão do microfone, ou toca em Pesquisar para recortares um trecho de uma música ou vídeo.", "You have no samples yet. Record your voice with the microphone button, or tap Search to cut a section from a song or video."), color = Ink.dim, fontSize = 14.sp)
         } else key(vm.category) {
             LazyHorizontalGrid(GridCells.Fixed(rows), Modifier.fillMaxWidth().height(h), contentPadding = PaddingValues(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(tiles, key = { it.id }) { t -> TileView(vm, st, t) { info = t.id } }
@@ -348,6 +350,7 @@ fun length(steps: Int) = when {
     line(tr("Mover o cursor", "Move the playhead"), tr("Arrasta-o na régua dos compassos, para qualquer posição.", "Drag it along the bar ruler to any position."))
     line(tr("Selecionar parte do tempo", "Select a time range"), tr("Mantém o dedo premido e arrasta. Depois podes repetir, duplicar ou apagar essa parte.", "Press and hold, then drag. You can then loop, duplicate or delete that part."))
     line(tr("Usar uma música ou vídeo", "Use a song or video"), tr("Toca em Pesquisar, transfere e recorta o trecho. Fica ajustado ao tempo do projeto.", "Tap Search, download it and cut a section. It is fitted to the project tempo."))
+    line(tr("Gravar a tua voz", "Record your voice"), tr("Toca no microfone. Podes gravar por cima da mix; a gravação fica em Os meus.", "Tap the microphone. You can record over the mix; the take is kept in Mine."))
     line(tr("Versões A e B", "A and B versions"), tr("Os sons melódicos encaixam uns nos outros: põe A e depois B para completar a progressão.", "Melodic sounds fit together: play A then B to complete the progression."))
     MainButton(tr("Começar", "Start"), Modifier.fillMaxWidth(), onClick = close)
 }

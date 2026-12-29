@@ -42,5 +42,5 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); handle(i) }
     private fun handle(i: Intent?) { if (i?.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT)?.let { vm.shared(it) } }
     override fun onStart() { super.onStart(); com.tiagoventura.superbeatmaker.net.Updater.auto() }
-    override fun onStop() { super.onStop(); if (!isChangingConfigurations) { vm.quiet(); vm.flush() } }
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) { vm.mic.pause(); vm.quiet(); vm.flush() } }
 }
