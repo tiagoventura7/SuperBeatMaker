@@ -84,7 +84,7 @@ object Ic {
 }
 @Composable fun MainButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, solid: Boolean = true, enabled: Boolean = true, onClick: () -> Unit) {
     val s = RoundedCornerShape(12.dp)
-    Row(modifier.heightIn(min = 48.dp).clip(s).background(if (solid) Ink.accent else Color.Transparent).then(if (solid) Modifier else Modifier.border(1.5.dp, Ink.line, s)).clickable(enabled, role = Role.Button, onClick = onClick).alpha(if (enabled) 1f else .4f).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+    Row(modifier.heightIn(min = 48.dp).alpha(if (enabled) 1f else .4f).clip(s).background(if (solid) Ink.accent else Color.Transparent).then(if (solid) Modifier else Modifier.border(1.5.dp, Ink.line, s)).clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         val c = if (solid) Ink.onAccent else Ink.text
         if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = c)
         Text(text, color = c, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)

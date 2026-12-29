@@ -77,7 +77,7 @@ class TourTest {
         // Tom e duração: +3 meios-tons e o dobro da duração.
         dev.click(px(8f), py(2)); Thread.sleep(500); if (desc("Tom e duração", 1000) == null) dev.click(px(8f), py(2))
         tap(desc("Tom e duração")); repeat(3) { tap(desc("Subir meio-tom")) }; tap(desc("Dobro da duração")); assertNotNull("tom", text("+3 meios-tons", 3000)); tap(text("Ouvir")); Thread.sleep(1500); shot("tom-e-duracao")
-        tap(text("Aplicar")); Thread.sleep(2500); shot("tom-aplicado"); tap(desc("Anular"))
+        tap(dev.findObject(By.text("Aplicar"))); Thread.sleep(2500); shot("tom-aplicado"); tap(desc("Anular"))
         // Cursor arrastado na régua e botões de início e fim.
         dev.swipe(px(4f), ruler, px(37f), ruler, 40); Thread.sleep(500); fresh(); val a = time(); shot("cursor-arrastado")
         tap(desc("Ir para o fim")); fresh(); val b = time(); shot("cursor-no-fim"); tap(desc("Voltar ao início")); fresh(); Log.i("RESULT", "cursor arrastado=$a fim=$b inicio=${time()}")
