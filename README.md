@@ -25,6 +25,7 @@ Descarrega o APK na página de [Releases](https://github.com/tiagoventura7/Super
 - **Seleção de tempo**: mantém premido e arrasta para repetir, duplicar ou apagar essa parte em todas as pistas.
 - **Pesquisa** no YouTube, SoundCloud, Openverse (Freesound, Jamendo, Wikimedia) e Internet Archive, mais links de centenas de outros sites e ficheiros do telemóvel.
 - **Ouvir antes de transferir**: toca num resultado para o ouvir, com a waveform da música e um cursor para saltar a qualquer ponto.
+- **Gravação de voz** pelo microfone, com contagem e, se quiseres, por cima da mix. A gravação fica alinhada com a música e guardada em Os meus.
 - **Corte de trechos** com forma de onda, deteção de BPM e ajuste automático ao tempo do projeto sem mudar o tom.
 - **Exportação** em M4A ou WAV e projetos guardados no telemóvel.
 - **Atualizações dentro da app**: o botão Acerca pisca a vermelho quando há uma versão nova e instala-a.
@@ -47,7 +48,7 @@ Usa apenas conteúdos que tens direito a usar. As condições do YouTube e de ou
 
 ## Compilar
 
-`./gradlew assembleRelease`, com o SDK Android 36 e Java 17. Cada envio para `main` é compilado e testado num emulador pelo GitHub Actions; uma etiqueta `v*` publica uma versão.
+`./gradlew assembleRelease`, com o SDK Android 36 e Java 17. Cada envio para `main` é compilado e testado num emulador pelo GitHub Actions; mudar a `versionName` em `main` publica uma pre-release.
 
 Os APK são assinados com uma chave de testes incluída no repositório, para poderem ser atualizados uns por cima dos outros. Instala-os só a partir daqui. Para uma loja é preciso uma chave privada.
 

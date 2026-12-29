@@ -49,6 +49,7 @@ class CoreTest {
         val early = Take.of(ShortArray(SR) { 5000 }, -10000.0, 120); assertEquals(0, early.step); assertEquals(SR - 10000, early.pcm.frames)
         assertTrue(Take.of(ShortArray(SR), null, 120).quiet)
     }
+    @Test fun versionsAreReadFromThePublicFeed() = assertEquals(listOf("0.5.0", "0.4.0"), com.tiagoventura.superbeatmaker.net.Updater.versions("""<link href="https://github.com/x/y/releases/tag/v0.5.0"/><link href="https://github.com/x/y/releases/tag/v0.4.0"/>"""))
     @Test fun everyBuiltinFillsItsLengthAndIsAudible() {
         for (b in Library.all) {
             val p = Library.render(b, 97, 3)

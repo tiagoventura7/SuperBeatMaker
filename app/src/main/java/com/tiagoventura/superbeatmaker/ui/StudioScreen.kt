@@ -327,13 +327,13 @@ fun length(steps: Int) = when {
     Text(tr("Criado por Cloé Ventura", "Created by Cloé Ventura"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ink.accent)
     Text(tr("Cria instrumentais a arrastar samples para uma timeline e recorta trechos de músicas e vídeos.", "Make beats by dragging samples onto a timeline, and cut sections from songs and videos."), color = Ink.dim, fontSize = 14.sp)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Ink.raised).padding(14.dp), Arrangement.spacedBy(10.dp)) {
-        val rel = u.release; val busy = u.busy
+        val rel = u.release; val busy = u.busy; val mb = rel?.bytes?.takeIf { it > 0 }?.let { " (${it / 1_000_000} MB)" }.orEmpty()
         Text(tr("Atualizações", "Updates"), fontWeight = FontWeight.Bold)
         if (busy != null) {
             Text(busy, color = Ink.dim, fontSize = 14.sp)
             if (u.progress > 0) LinearProgressIndicator({ u.progress }, Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
         } else {
-            if (rel != null) Text(tr("Está disponível a versão ${rel.version} (${rel.bytes / 1_000_000} MB).", "Version ${rel.version} is available (${rel.bytes / 1_000_000} MB)."), fontSize = 14.sp)
+            if (rel != null) Text(tr("Está disponível a versão ${rel.version}$mb.", "Version ${rel.version} is available$mb."), fontSize = 14.sp)
             u.note?.let { Text(it, color = Ink.dim, fontSize = 14.sp) }
             MainButton(if (rel != null) tr("Instalar ${rel.version}", "Install ${rel.version}") else tr("Verificar e instalar", "Check and install"), Modifier.fillMaxWidth(), Ic.download) { vm.quiet(); u.update(ctx) { vm.flush() } }
         }

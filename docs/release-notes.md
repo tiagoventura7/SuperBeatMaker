@@ -1,25 +1,22 @@
 ### Novidades
 
-- **Pega no início de cada bloco**, igual à do fim: puxa-a para encurtar ou prolongar o bloco pela esquerda.
-- **Cursor de tempo arrastável:** arrasta-o na régua dos compassos para qualquer posição.
-- **Selecionar parte do tempo:** mantém o dedo premido e arrasta. Depois podes repetir, duplicar ou apagar essa parte em todas as pistas.
-- **Botões para ir ao início e ao fim.**
-- **Acerca:** informações da app e atualizações. O botão pisca a vermelho quando há uma versão nova, que se transfere e instala a partir daí.
+- **Gravar voz:** toca no botão do microfone, ao lado de Pesquisar. A gravação fica em **Os meus**, pronta a arrastar para a timeline.
+- **Gravar por cima da mix:** liga "Tocar a mix" e a gravação cai no sítio certo da timeline, já com o atraso do telemóvel descontado.
+- **Contagem de 4 tempos** antes de começar, ao tempo do projeto.
+- Depois de gravar podes ouvir, dar um nome, cortar uma parte ou repetir. O silêncio das pontas é retirado e o volume é acertado.
+- A verificação de atualizações passou a funcionar também quando o GitHub limita os pedidos da rede.
+- O botão "Começar" da ajuda fica sempre visível.
 
-| Pegas nos dois lados | Seleção de tempo | Acerca | Timeline a tocar |
+| Gravar voz | Voz na mix | Seleção de tempo | Timeline a tocar |
 |---|---|---|---|
-| <img src="https://raw.githubusercontent.com/tiagoventura7/SuperBeatMaker/main/docs/prints/blocos.png" width="200" alt="Pegas"> | <img src="https://raw.githubusercontent.com/tiagoventura7/SuperBeatMaker/main/docs/prints/selecao.png" width="200" alt="Seleção"> | <img src="https://raw.githubusercontent.com/tiagoventura7/SuperBeatMaker/main/docs/prints/acerca.png" width="200" alt="Acerca"> | <img src="https://raw.githubusercontent.com/tiagoventura7/SuperBeatMaker/main/docs/prints/estudio.png" width="200" alt="Timeline"> |
+| <img src="https://raw.githubusercontent.com/tiagoventura7/SuperBeatMaker/main/docs/prints/gravar.png" width="200" alt="Gravar voz"> | <img src="https://raw.githubusercontent.com/tiagoventura7/SuperBeatMaker/main/docs/prints/voz.png" width="200" alt="Voz na mix"> | <img src="https://raw.githubusercontent.com/tiagoventura7/SuperBeatMaker/main/docs/prints/selecao.png" width="200" alt="Seleção"> | <img src="https://raw.githubusercontent.com/tiagoventura7/SuperBeatMaker/main/docs/prints/estudio.png" width="200" alt="Timeline"> |
 
-### O que mudou nos gestos
-
-- Deslizar na régua passou a mover o cursor. Para marcar uma zona, mantém premido e arrasta.
-- Para mover um bloco, toca nele primeiro e depois arrasta-o.
-
-**Qual descarregar:** `arm64-v8a` serve em praticamente todos os telemóveis atuais. Instala por cima da versão anterior sem perder projetos. Precisa de Android 8 ou superior. A partir desta versão, as seguintes podem ser instaladas dentro da app.
+**Qual descarregar:** `arm64-v8a` serve em praticamente todos os telemóveis atuais. Quem já tem a 0.4.0 pode atualizar no botão Acerca. Precisa de Android 8 ou superior.
 
 ### Bom saber
 
-- Na primeira atualização, o Android pode pedir autorização para a app instalar versões novas.
+- Para gravar por cima da mix, usa auscultadores com fio. Sem eles, o microfone apanha também a música; os Bluetooth acrescentam atraso.
+- Cada gravação pode ter até 3 minutos e fica só no telemóvel.
 - Conteúdos com proteção DRM, privados ou em direto não podem ser ouvidos nem transferidos.
 
 Usa apenas conteúdos que tens direito a usar.
