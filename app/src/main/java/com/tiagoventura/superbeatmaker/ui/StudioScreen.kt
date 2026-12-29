@@ -233,9 +233,13 @@ fun length(steps: Int) = when {
 }
 
 // ---- Diálogos
-@Composable fun Sheet(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = androidx.compose.ui.window.Dialog(close) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Ink.panel).verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(14.dp)) {
-        CompositionLocalProvider(LocalContentColor provides Ink.text) { Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold); content() }
+/** Janela com conteúdo que desliza. O [footer] fica sempre visível, mesmo quando o conteúdo não cabe no ecrã. */
+@Composable fun Sheet(title: String, close: () -> Unit, footer: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = androidx.compose.ui.window.Dialog(close) {
+    CompositionLocalProvider(LocalContentColor provides Ink.text) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Ink.panel)) {
+            Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(14.dp)) { Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold); content() }
+            if (footer != null) Box(Modifier.fillMaxWidth().background(Ink.raised).padding(12.dp)) { footer() }
+        }
     }
 }
 
@@ -342,7 +346,7 @@ fun length(steps: Int) = when {
     MainButton(tr("Fechar", "Close"), Modifier.fillMaxWidth(), solid = false, onClick = close)
 }
 
-@Composable private fun HelpDialog(close: () -> Unit) = Sheet(tr("Como fazer um beat", "How to make a beat"), close) {
+@Composable private fun HelpDialog(close: () -> Unit) = Sheet(tr("Como fazer um beat", "How to make a beat"), close, { MainButton(tr("Começar", "Start"), Modifier.fillMaxWidth(), onClick = close) }) {
     @Composable fun line(a: String, b: String) = Column { Text(a, fontWeight = FontWeight.Bold); Text(b, color = Ink.dim, fontSize = 14.sp) }
     line(tr("Ouvir um som", "Hear a sound"), tr("Toca nele na biblioteca, em baixo.", "Tap it in the library below."))
     line(tr("Pôr na timeline", "Put it on the timeline"), tr("Arrasta-o para cima, até à pista que quiseres.", "Drag it up to the track you want."))
@@ -352,7 +356,6 @@ fun length(steps: Int) = when {
     line(tr("Usar uma música ou vídeo", "Use a song or video"), tr("Toca em Pesquisar, transfere e recorta o trecho. Fica ajustado ao tempo do projeto.", "Tap Search, download it and cut a section. It is fitted to the project tempo."))
     line(tr("Gravar a tua voz", "Record your voice"), tr("Toca no microfone. Podes gravar por cima da mix; a gravação fica em Os meus.", "Tap the microphone. You can record over the mix; the take is kept in Mine."))
     line(tr("Versões A e B", "A and B versions"), tr("Os sons melódicos encaixam uns nos outros: põe A e depois B para completar a progressão.", "Melodic sounds fit together: play A then B to complete the progression."))
-    MainButton(tr("Começar", "Start"), Modifier.fillMaxWidth(), onClick = close)
 }
 
 @Composable private fun MineDialog(vm: Studio, m: Mine, close: () -> Unit) = Sheet(m.name, close) {
