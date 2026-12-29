@@ -71,8 +71,8 @@ object Updater {
         val abis = Build.SUPPORTED_ABIS.toList()
         try { pick(Net.text("https://api.github.com/repos/$REPO/releases?per_page=15"), BuildConfig.VERSION_NAME, abis) }
         catch (e: IOException) {
-            // A API tem um limite de pedidos por rede, partilhado em dados móveis. A lista pública de versões não.
-            if (e.message != "HTTP 403" && e.message != "HTTP 429") throw e
+            // A API tem um limite de pedidos por rede e há redes que a bloqueiam. A lista pública de versões está noutro endereço.
+            Log.w("SBM", "update api: ${e.message}")
             versions(Net.text("$PAGE/releases.atom")).filter { newer(it, BuildConfig.VERSION_NAME) }.sortedWith { a, b -> if (newer(a, b)) -1 else 1 }.firstNotNullOfOrNull { v ->
                 abis.firstNotNullOfOrNull { abi -> val u = "$PAGE/releases/download/v$v/SuperBeatMaker-$v-$abi.apk"; if (runCatching { Net.resolve(u) }.isSuccess) Release(v, u, 0, null) else null }
             }

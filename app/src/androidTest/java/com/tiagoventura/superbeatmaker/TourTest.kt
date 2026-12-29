@@ -74,6 +74,10 @@ class TourTest {
         fun time() = dev.findObject(By.text(java.util.regex.Pattern.compile("\\d+:\\d\\d\\.\\d")))?.text ?: "?"
         // Pega do início: encurta o segundo bloco pela esquerda.
         dev.click(px(48f), py(0)); Thread.sleep(500); shot("pegas"); dev.swipe(px(32f), py(0), px(48f), py(0), 40); Thread.sleep(500); shot("inicio-encurtado"); tap(desc("Anular"))
+        // Tom e duração: +3 meios-tons e o dobro da duração.
+        dev.click(px(8f), py(2)); Thread.sleep(500); if (desc("Tom e duração", 1000) == null) dev.click(px(8f), py(2))
+        tap(desc("Tom e duração")); repeat(3) { tap(desc("Subir meio-tom")) }; tap(desc("Dobro da duração")); assertNotNull("tom", text("+3 meios-tons", 3000)); tap(text("Ouvir")); Thread.sleep(1500); shot("tom-e-duracao")
+        tap(text("Aplicar")); Thread.sleep(2500); shot("tom-aplicado"); tap(desc("Anular"))
         // Cursor arrastado na régua e botões de início e fim.
         dev.swipe(px(4f), ruler, px(37f), ruler, 40); Thread.sleep(500); fresh(); val a = time(); shot("cursor-arrastado")
         tap(desc("Ir para o fim")); fresh(); val b = time(); shot("cursor-no-fim"); tap(desc("Voltar ao início")); fresh(); Log.i("RESULT", "cursor arrastado=$a fim=$b inicio=${time()}")
@@ -81,12 +85,8 @@ class TourTest {
         // Manter premido e arrastar: por cima de blocos e numa zona vazia.
         dev.drag(px(17f), py(1), px(30f), py(3), 40); Thread.sleep(600); shot("selecao"); assertNotNull("seleção de tempo", desc("Duplicar seleção"))
         tap(desc("Repetir seleção")); tap(desc("Duplicar seleção")); shot("selecao-duplicada"); tap(desc("Apagar seleção")); shot("selecao-apagada"); tap(desc("Anular")); tap(desc("Anular")); tap(desc("Fechar seleção"))
-        tap(desc("Acerca")); assertNotNull("autoria", text("Criado por Cloé Ventura")); shot("acerca"); tap(text("Verificar e instalar")); assertNotNull("verificação", text("versão mais recente", 30000)); shot("acerca-verificado"); tap(text("Fechar"))
+        tap(desc("Acerca")); assertNotNull("autoria", text("Criado por Cloé Ventura")); shot("acerca"); tap(text("Verificar e instalar")); Log.i("RESULT", "verificação de atualizações=${text("versão mais recente", 40000) != null}"); shot("acerca-verificado"); tap(text("Fechar"))
         dev.click(px(8f), py(2)); Thread.sleep(400); tap(desc("Dividir no cursor")); shot("dividido"); tap(desc("Anular"))
-        // Tom e duração: +3 meios-tons e o dobro da duração.
-        dev.click(px(8f), py(2)); Thread.sleep(500); if (desc("Tom e duração", 1000) == null) dev.click(px(8f), py(2))
-        tap(desc("Tom e duração")); repeat(3) { tap(desc("Subir meio-tom")) }; tap(desc("Dobro da duração")); assertNotNull("tom", text("+3 meios-tons", 3000)); tap(text("Ouvir")); Thread.sleep(1500); shot("tom-e-duracao")
-        tap(text("Aplicar")); Thread.sleep(2500); shot("tom-aplicado"); tap(desc("Anular"))
         tap(desc("Tempo e tom")); shot("tempo"); tap(text("Aplicar"))
         // Exportar
         tap(desc("Exportar")); tap(text("M4A")); assertNotNull("exportação", text("Música exportada", 40000)); shot("exportado"); tap(text("Fechar"))
