@@ -21,6 +21,7 @@ Descarrega o APK na página de [Releases](https://github.com/tiagoventura7/Super
 - **90 sons incluídos**, em 10 categorias: bateria, percussão, batidas soltas, baixo, teclas, sintetizador, guitarra, pads, voz e efeitos. São todos sintetizados pela própria app ao tempo e tom do projeto, por isso encaixam sempre e não têm direitos de terceiros.
 - **Timeline de 12 pistas** com arrastar, mover, repetir, dividir e duplicar blocos, volume por bloco e por pista, balanço, mudo, solo, zoom e anular/refazer.
 - **Pegas nos dois lados** de cada bloco, para o encurtar ou prolongar pelo início ou pelo fim.
+- **Tom e duração (pitch e stretch)** de cada bloco, independentes um do outro: ±12 meios-tons com afinação fina, e de metade ao dobro da duração.
 - **Cursor arrastável** para qualquer posição, com botões para ir ao início e ao fim.
 - **Seleção de tempo**: mantém premido e arrasta para repetir, duplicar ou apagar essa parte em todas as pistas.
 - **Pesquisa** no YouTube, SoundCloud, Openverse (Freesound, Jamendo, Wikimedia) e Internet Archive, mais links de centenas de outros sites e ficheiros do telemóvel.
