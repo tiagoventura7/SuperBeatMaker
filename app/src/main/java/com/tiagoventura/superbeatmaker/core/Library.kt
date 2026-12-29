@@ -23,7 +23,7 @@ enum class Cat(val pt: String, val en: String, val color: Long) {
 class Builtin(val id: String, val name: String, val cat: Cat, val steps: Int, val loops: Boolean, val tonal: Boolean, val render: (Ctx) -> Pcm)
 
 /** Contexto de síntese: tempo, tom e ajudas para posicionar notas. */
-class Ctx(val bpm: Int, val key: Int, val steps: Int, loops: Boolean) {
+class Ctx(val bpm: Double, val key: Int, val steps: Int, loops: Boolean) {
     val fps = framesPerStep(bpm)
     val stepSec = fps / SR
     val buf = Buf(Math.round(steps * fps).toInt(), loops)
@@ -51,7 +51,8 @@ object Library {
     private val byId by lazy { all.associateBy { it.id } }
     operator fun get(id: String) = byId[id]
 
-    fun render(b: Builtin, bpm: Int, key: Int): Pcm = b.render(Ctx(bpm, if (b.tonal) key else 0, b.steps, b.loops))
+    fun render(b: Builtin, bpm: Int, key: Int): Pcm = render(b, bpm.toDouble(), key)
+    fun render(b: Builtin, bpm: Double, key: Int): Pcm = b.render(Ctx(bpm, if (b.tonal) key else 0, b.steps, b.loops))
 
     private fun build(): List<Builtin> {
         val out = ArrayList<Builtin>()

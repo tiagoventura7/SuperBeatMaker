@@ -17,12 +17,12 @@ data class Media(val id: String, val key: String, val title: String, val author:
 object Json {
     fun project(p: Project): JSONObject = JSONObject().put("v", 1).put("name", p.name).put("bpm", p.bpm).put("key", p.key).put("next", p.nextId)
         .put("tracks", JSONArray().apply { p.tracks.forEach { put(JSONObject().put("vol", it.volume.toDouble()).put("pan", it.pan.toDouble()).put("mute", it.muted).put("solo", it.solo)) } })
-        .put("clips", JSONArray().apply { p.clips.forEach { put(JSONObject().put("id", it.id).put("s", it.sampleId).put("t", it.track).put("at", it.start).put("len", it.length).put("off", it.offset).put("g", it.gain.toDouble())) } })
+        .put("clips", JSONArray().apply { p.clips.forEach { put(JSONObject().put("id", it.id).put("s", it.sampleId).put("t", it.track).put("at", it.start).put("len", it.length).put("off", it.offset).put("g", it.gain.toDouble()).put("p", it.pitch.toDouble()).put("st", it.stretch.toDouble())) } })
 
     fun project(o: JSONObject): Project {
         val t = o.getJSONArray("tracks"); val c = o.getJSONArray("clips")
         val tracks = (0 until t.length()).map { t.getJSONObject(it) }.map { Track(it.getDouble("vol").toFloat(), it.getDouble("pan").toFloat(), it.getBoolean("mute"), it.getBoolean("solo")) }
-        val clips = (0 until c.length()).map { c.getJSONObject(it) }.map { Clip(it.getLong("id"), it.getString("s"), it.getInt("t").coerceIn(0, TRACK_COUNT - 1), it.getInt("at"), it.getInt("len"), it.getInt("off"), it.getDouble("g").toFloat()) }
+        val clips = (0 until c.length()).map { c.getJSONObject(it) }.map { Clip(it.getLong("id"), it.getString("s"), it.getInt("t").coerceIn(0, TRACK_COUNT - 1), it.getInt("at"), it.getInt("len"), it.getInt("off"), it.getDouble("g").toFloat(), it.optDouble("p", 0.0).toFloat(), it.optDouble("st", 1.0).toFloat()) }
         return Project(o.optString("name"), o.getInt("bpm").coerceIn(60, 200), o.getInt("key").coerceIn(-5, 6), tracks + List((TRACK_COUNT - tracks.size).coerceAtLeast(0)) { Track() }, clips, maxOf(o.getLong("next"), (clips.maxOfOrNull { it.id } ?: 0) + 1))
     }
 }

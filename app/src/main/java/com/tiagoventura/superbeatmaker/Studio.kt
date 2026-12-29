@@ -39,6 +39,7 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.util.UUID
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 import com.tiagoventura.superbeatmaker.audio.Media as Codec
 
 enum class Screen { STUDIO, SEARCH, TRIM }
@@ -104,13 +105,47 @@ class Studio(app: Application) : AndroidViewModel(app) {
     private fun stepsOf(m: Mine) = if (m.steps > 0) m.steps else ceil(m.frames / framesPerStep(project.bpm)).toInt().coerceAtLeast(1)
     fun tiles(c: Cat): List<Tile> = if (c == Cat.MINE) mine.map { Tile(it.id, it.name, Cat.MINE, stepsOf(it)) } else Library.all.filter { it.cat == c }.map { Tile(it.id, it.name, it.cat, it.steps) }
 
-    private fun build(id: String, bpm: Int, key: Int): Ready? {
-        Library[id]?.let { b -> val p = Library.render(b, bpm, key); return Ready(Voice(p, b.steps, b.loops), Peaks.of(p, b.steps * 6)) }
+    private fun build(voice: String, bpm: Int, key: Int): Ready? {
+        val part = voice.split('|'); val id = part[0]; val pitch = part.getOrNull(1)?.toFloat() ?: 0f; val stretch = part.getOrNull(2)?.toFloat() ?: 1f
+        fun ready(p: Pcm, steps: Int, loops: Boolean) = Ready(Voice(p, steps, loops), Peaks.of(p, (steps * 6).coerceAtMost(6000)))
+        fun lasts(p: Pcm) = ceil(p.frames / framesPerStep(bpm)).toInt().coerceAtLeast(1)
+        Library[id]?.let { b ->
+            // Os sons da app são tocados de novo no tom e na duração pedidos: não perdem qualidade nenhuma.
+            val whole = if (b.tonal) pitch.roundToInt() else 0; val rest = pitch - whole
+            if (b.loops) {
+                val steps = stretchedSteps(b.steps, stretch); val out = stepToFrame(steps, bpm).toInt()
+                val p = Library.render(b, bpm.toDouble() * b.steps / steps, key + whole)
+                return ready(Shift.process(p, rest, out, true), steps, true)
+            }
+            val p = Library.render(b, bpm, key + whole).let { Shift.process(it, rest, (it.frames * stretch).roundToInt(), false) }
+            return ready(p, if (stretch == 1f) b.steps else lasts(p), false)
+        }
         val m = mine.firstOrNull { it.id == id } ?: return null
         val raw = RawAudio(File(store.samples, "$id.pcm")).use { it.slice(0, it.frames) }
-        val steps = stepsOf(m)
-        val p = if (m.steps > 0) Stretch.toFrames(raw, stepToFrame(steps, bpm).toInt()) else raw
-        return Ready(Voice(p, steps, m.steps > 0), Peaks.of(p, (steps * 6).coerceAtMost(6000)))
+        if (m.steps > 0) {
+            val steps = stretchedSteps(m.steps, stretch); val out = stepToFrame(steps, bpm).toInt()
+            return ready(if (pitch == 0f && stretch == 1f) Stretch.toFrames(raw, out) else Shift.process(raw, pitch, out, true), steps, true)
+        }
+        val p = Shift.process(raw, pitch, (raw.frames * stretch).roundToInt(), false)
+        return ready(p, lasts(p), false)
+    }
+
+    // ---- Tom e duração
+    /** Duração original de um som: em semicolcheias se for um loop, em segundos se não repetir. */
+    fun loopSteps(id: String): Int? = loopOf(id)
+    fun naturalSeconds(id: String): Double = mine.firstOrNull { it.id == id }?.let { it.frames / SR.toDouble() } ?: ((Library[id]?.steps ?: 0) * framesPerStep(project.bpm) / SR)
+    suspend fun shaped(c: Clip): Ready? = ready[c.voiceId] ?: withContext(render) { runCatching { build(c.voiceId, project.bpm, project.key) }.getOrNull() }
+    fun shape(c: Clip, all: Boolean) {
+        val ids = if (all) project.clips.filter { it.sampleId == c.sampleId }.map { it.id }.toSet() else setOf(c.id)
+        commit(Edit.shape(project, ids, c.pitch, c.stretch))
+    }
+    fun previewShaped(r: Ready) { previewing = "tone"; player.preview(r.voice.pcm, r.voice.loops, false) }
+    /** Liga a escuta; a janela envia o som assim que estiver pronto. */
+    fun previewTone() { if (playing) toggle(); previewing = "tone" }
+    fun keepShaped(c: Clip, name: String) = viewModelScope.launch {
+        val r = shaped(c) ?: return@launch; val old = mineInfo(c.sampleId)
+        addMine(name, r.voice.pcm, if (r.voice.loops) r.voice.steps else 0, old?.origin ?: tr("Som da app alterado", "Edited built-in sound"), old?.license.orEmpty()) ?: return@launch
+        message = tr("Guardado em Os meus.", "Saved to Mine.")
     }
 
     private fun need(id: String, then: ((Ready) -> Unit)? = null) {
@@ -137,13 +172,16 @@ class Studio(app: Application) : AndroidViewModel(app) {
         if (!looping) player.loop(0, 0) else region?.let { player.loop(stepToFrame(it.first, p.bpm), stepToFrame(it.last + 1, p.bpm)) } ?: player.loop(0, stepToFrame(p.endBarStep, p.bpm))
     }
     private fun sync(scale: Double) {
-        project.clips.map { it.sampleId }.distinct().forEach { need(it) }
+        val used = project.clips.map { it.voiceId }.toSet()
+        // Versões de tom e duração que já ninguém usa só ocupavam memória.
+        ready.keys.filter { '|' in it && it !in used }.forEach { ready.remove(it) }
+        used.forEach { need(it) }
         compile(scale)
     }
     /** O tempo ou o tom mudou: tudo o que está calculado deixa de servir. */
     private fun invalidate(scale: Double, tonalOnly: Boolean = false) {
         generation++; jobs.values.forEach { it.cancel() }; jobs.clear()
-        if (tonalOnly) ready.keys.filter { Library[it]?.tonal == true }.forEach { ready.remove(it) } else ready.clear()
+        if (tonalOnly) ready.keys.filter { Library[it.substringBefore('|')]?.tonal == true }.forEach { ready.remove(it) } else ready.clear()
         sync(scale)
     }
 
@@ -174,7 +212,7 @@ class Studio(app: Application) : AndroidViewModel(app) {
     fun resize(id: Long, len: Int) { val c = project.clips.firstOrNull { it.id == id } ?: return; if (c.length != len) commit(Edit.place(project, c.copy(length = len))) }
     /** Duração do loop de um som, ou nula se só toca uma vez. */
     private fun loopOf(id: String): Int? = Library[id]?.let { if (it.loops) it.steps else null } ?: mine.firstOrNull { it.id == id }?.steps?.takeIf { it > 0 }
-    fun trimmed(id: Long, start: Int) = project.clips.firstOrNull { it.id == id }?.let { c -> Edit.trimStart(project, id, start, loopOf(c.sampleId)) }
+    fun trimmed(id: Long, start: Int) = project.clips.firstOrNull { it.id == id }?.let { c -> Edit.trimStart(project, id, start, loopOf(c.sampleId)?.let { stretchedSteps(it, c.stretch) }) }
     fun trimStart(id: Long, start: Int) { trimmed(id, start)?.let { commit(it) } }
     fun delete(id: Long) = commit(Edit.remove(project, id))
     fun duplicate(id: Long) { val (p, n) = Edit.duplicate(project, id); commit(p); selected = n }
@@ -257,7 +295,7 @@ class Studio(app: Application) : AndroidViewModel(app) {
             val tmp = File(ctx.cacheDir, "export.$ext")
             try {
                 val voices = HashMap<String, Voice?>()
-                for (id in p.clips.map { it.sampleId }.distinct()) voices[id] = ready[id]?.voice ?: withContext(render) { build(id, p.bpm, p.key)?.voice }
+                for (id in p.clips.map { it.voiceId }.distinct()) voices[id] = ready[id]?.voice ?: withContext(render) { build(id, p.bpm, p.key)?.voice }
                 val uri = runInterruptible(Dispatchers.IO) {
                     val a = Arrangement.compile(p) { voices[it] }; val g = TrackGains(p.tracks); var last = 0f
                     val prog = { x: Float -> if (Thread.interrupted()) throw InterruptedException(); if (x - last > .02f) { last = x; exporting = x } }
@@ -412,7 +450,7 @@ class Studio(app: Application) : AndroidViewModel(app) {
     fun deleteMine(id: String) {
         stopPreview(); File(store.samples, "$id.pcm").delete(); mine = mine.filter { it.id != id }; store.saveMine(mine)
         // Sem o ficheiro, "anular" não o poderia recuperar: sai também do histórico.
-        undo.clear(); redo.clear(); val o = project; project = project.copy(clips = project.clips.filter { it.sampleId != id }); ready.remove(id); after(o)
+        undo.clear(); redo.clear(); val o = project; project = project.copy(clips = project.clips.filter { it.sampleId != id }); ready.keys.filter { it.substringBefore('|') == id }.forEach { ready.remove(it) }; after(o)
     }
 
     fun flush() { runCatching { store.saveCurrent(project) } }

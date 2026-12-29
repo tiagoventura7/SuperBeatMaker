@@ -22,7 +22,13 @@ data class Clip(
     /** Avanço dentro do sample, também em semicolcheias. */
     val offset: Int = 0,
     val gain: Float = 1f,
+    /** Mudança de tom em meios-tons, sem mexer na duração. */
+    val pitch: Float = 0f,
+    /** Duração em relação ao original (2 = o dobro), sem mexer no tom. */
+    val stretch: Float = 1f,
 ) {
+    /** Identifica o som tal como este bloco o usa. Sem alterações é o próprio sample. */
+    val voiceId: String get() = if (pitch == 0f && stretch == 1f) sampleId else "$sampleId|$pitch|$stretch"
     val end: Int get() = start + length
 }
 
@@ -42,7 +48,11 @@ data class Project(
     val endBarStep: Int get() = ((endStep + STEPS_PER_BAR - 1) / STEPS_PER_BAR) * STEPS_PER_BAR
 }
 
-fun framesPerStep(bpm: Int): Double = SR * 60.0 / bpm / STEPS_PER_BEAT
+fun framesPerStep(bpm: Double): Double = SR * 60.0 / bpm / STEPS_PER_BEAT
+fun framesPerStep(bpm: Int): Double = framesPerStep(bpm.toDouble())
+
+/** Duração de um loop depois de esticado: sempre um número certo de semicolcheias, para repetir a compasso. */
+fun stretchedSteps(steps: Int, stretch: Float) = (steps * stretch).roundToInt().coerceAtLeast(1)
 fun stepToFrame(step: Int, bpm: Int): Long = Math.round(step * framesPerStep(bpm))
 
 /** Operações sobre a timeline. Devolvem sempre um projeto novo, o que torna o "anular" trivial. */
@@ -100,6 +110,14 @@ object Edit {
         val off = c.offset + s - c.start
         return place(p, c.copy(start = s, length = c.end - s, offset = if (loop == null) off else off.mod(loop)))
     }
+
+    /** Muda tom e duração de blocos. O tamanho acompanha a duração, mas nunca apaga o bloco seguinte. */
+    fun shape(p: Project, ids: Set<Long>, pitch: Float, stretch: Float): Project = p.copy(clips = p.clips.map { c ->
+        if (c.id !in ids) return@map c
+        val k = stretch / c.stretch
+        val room = (p.clips.filter { it.track == c.track && it.start >= c.end }.minOfOrNull { it.start } ?: Int.MAX_VALUE) - c.start
+        c.copy(pitch = pitch, stretch = stretch, length = (c.length * k).roundToInt().coerceIn(1, room), offset = (c.offset * k).roundToInt())
+    })
 
     /** Esvazia um intervalo em todas as pistas, cortando os blocos que o atravessam. */
     fun clear(p: Project, from: Int, to: Int): Project {

@@ -50,6 +50,18 @@ class CoreTest {
         assertTrue(Take.of(ShortArray(SR), null, 120).quiet)
     }
     @Test fun versionsAreReadFromThePublicFeed() = assertEquals(listOf("0.5.0", "0.4.0"), com.tiagoventura.superbeatmaker.net.Updater.versions("""<link href="https://github.com/x/y/releases/tag/v0.5.0"/><link href="https://github.com/x/y/releases/tag/v0.4.0"/>"""))
+    @Test fun shapingScalesTheBlockWithoutErasingTheNext() {
+        var p = Edit.add(Project(), "a", 0, 0, 32).first; p = Edit.add(p, "a", 0, 32, 32).first
+        val q = Edit.shape(p, p.clips.map { it.id }.toSet(), 3f, 2f).clips.sortedBy { it.start }
+        assertEquals(listOf(0 to 32, 32 to 64), q.map { it.start to it.length }); assertEquals("a|3.0|2.0", q[0].voiceId)
+        assertEquals(listOf(16, 16), Edit.shape(p, p.clips.map { it.id }.toSet(), 0f, .5f).clips.map { it.length })
+        val s = Project(clips = listOf(Clip(1, "a", 0, 0, 16, 8, 1f, -2.5f, 1.5f)), nextId = 2)
+        assertEquals(s, Json.project(org.json.JSONObject(Json.project(s).toString())))
+    }
+    @Test fun shiftKeepsTheRequestedLength() {
+        val s = Library.render(Library["ky-ep-a"]!!, 120, 0)
+        for (loop in listOf(true, false)) for (semi in listOf(-7f, 0f, 5.5f)) assertEquals(100_000, Shift.process(s, semi, 100_000, loop).frames)
+    }
     @Test fun everyBuiltinFillsItsLengthAndIsAudible() {
         for (b in Library.all) {
             val p = Library.render(b, 97, 3)

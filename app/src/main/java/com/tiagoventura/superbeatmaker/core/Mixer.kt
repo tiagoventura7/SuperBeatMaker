@@ -16,7 +16,7 @@ class Arrangement(val events: Array<Event>, val endFrame: Long) {
         fun compile(p: Project, voice: (String) -> Voice?): Arrangement {
             val ev = ArrayList<Event>()
             for (c in p.clips) {
-                val v = voice(c.sampleId) ?: continue
+                val v = voice(c.voiceId) ?: continue
                 val endF = stepToFrame(c.end, p.bpm)
                 if (!v.loops) {
                     val off = stepToFrame(c.offset, p.bpm).toInt()

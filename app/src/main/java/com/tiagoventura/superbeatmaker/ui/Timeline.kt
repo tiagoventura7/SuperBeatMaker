@@ -301,7 +301,7 @@ private fun DrawScope.clip(vm: Studio, st: TimelineState, c: Clip, x: Float, y: 
     val pad = 2.dp.toPx(); val rad = CornerRadius(5.dp.toPx()); val wd = c.length * st.pps - 1.dp.toPx(); val ht = st.row - pad * 2; val top = y + pad
     val dark = Color(0xFF17141F)
     drawRoundRect(color.copy(alpha = alpha), Offset(x, top), Size(wd, ht), rad)
-    val r = vm.ready[c.sampleId]
+    val r = vm.ready[c.voiceId]
     val l = maxOf(x, 0f); val e = minOf(x + wd, size.width)
     if (e <= l) return
     clipRect(l, top, e, top + ht) {
@@ -324,7 +324,7 @@ private fun DrawScope.clip(vm: Studio, st: TimelineState, c: Clip, x: Float, y: 
             if (r.voice.loops) { var k = r.voice.steps - c.offset % r.voice.steps; while (k < c.length) { val q = x + k * st.pps; drawLine(dark.copy(alpha = .45f), Offset(q, top), Offset(q, top + ht), 1.dp.toPx()); k += r.voice.steps } }
         }
         paint.textSize = 11.5.sp.toPx(); paint.color = dark.copy(alpha = alpha).toArgb()
-        drawContext.canvas.nativeCanvas.drawText(tile?.name ?: tr("Som em falta", "Missing sound"), l + 5.dp.toPx(), top + 12.dp.toPx(), paint)
+        drawContext.canvas.nativeCanvas.drawText((tile?.name ?: tr("Som em falta", "Missing sound")) + toneTag(c), l + 5.dp.toPx(), top + 12.dp.toPx(), paint)
     }
     if (selected) {
         drawRoundRect(Ink.text, Offset(x, top), Size(wd, ht), rad, Stroke(2.5.dp.toPx()))

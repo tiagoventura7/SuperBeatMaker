@@ -132,7 +132,10 @@ fun keyName(k: Int) = tr(notes[k + 5] + " m", notesEn[k + 5] + "m")
         IconBtn(Ic.copy, tr("Duplicar", "Duplicate")) { vm.duplicate(c.id) }
         IconBtn(Ic.cut, tr("Dividir no cursor", "Split at playhead")) { vm.splitAtCursor(c.id) }
         IconBtn(Ic.delete, tr("Apagar", "Delete")) { vm.delete(c.id) }
-        Text(tr("Volume", "Volume"), Modifier.padding(start = 6.dp), color = Ink.dim, fontSize = 13.sp)
+        var tone by remember(c.id) { mutableStateOf(false) }
+        IconBtn(Ic.tune, tr("Tom e duração", "Pitch and length"), on = c.pitch != 0f || c.stretch != 1f) { tone = true }
+        if (tone) ToneDialog(vm, c) { tone = false }
+        Icon(Ic.volume, null, Modifier.padding(start = 6.dp).size(18.dp), tint = Ink.dim)
         Slider(c.gain, { g -> vm.live(Edit.update(vm.project, c.id) { it.copy(gain = g) }) }, Modifier.weight(1f).padding(horizontal = 10.dp).semantics { contentDescription = tr("Volume do bloco", "Block volume") }, valueRange = 0f..1.5f, onValueChangeFinished = { vm.liveEnd() })
         IconBtn(Ic.close, tr("Fechar", "Close")) { vm.selected = null }
     }
@@ -351,6 +354,7 @@ fun length(steps: Int) = when {
     line(tr("Ouvir um som", "Hear a sound"), tr("Toca nele na biblioteca, em baixo.", "Tap it in the library below."))
     line(tr("Pôr na timeline", "Put it on the timeline"), tr("Arrasta-o para cima, até à pista que quiseres.", "Drag it up to the track you want."))
     line(tr("Mexer num bloco", "Work on a block"), tr("Toca para o selecionar, arrasta para o mover e puxa as pegas do início e do fim para o encurtar ou repetir.", "Tap to select, drag to move, and pull the start and end handles to shorten or repeat it."))
+    line(tr("Mudar o tom e a duração", "Change pitch and length"), tr("Seleciona um bloco e toca no botão dos cursores, ao lado do lixo.", "Select a block and tap the sliders button, next to the bin."))
     line(tr("Mover o cursor", "Move the playhead"), tr("Arrasta-o na régua dos compassos, para qualquer posição.", "Drag it along the bar ruler to any position."))
     line(tr("Selecionar parte do tempo", "Select a time range"), tr("Mantém o dedo premido e arrasta. Depois podes repetir, duplicar ou apagar essa parte.", "Press and hold, then drag. You can then loop, duplicate or delete that part."))
     line(tr("Usar uma música ou vídeo", "Use a song or video"), tr("Toca em Pesquisar, transfere e recorta o trecho. Fica ajustado ao tempo do projeto.", "Tap Search, download it and cut a section. It is fitted to the project tempo."))
