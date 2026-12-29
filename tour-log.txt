@@ -1,0 +1,29 @@
+--------- beginning of main
+12-29 16:52:23.692  4427  4427 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 16:52:23.696  4427  4427 I AndroidRuntime: Using default boot image
+12-29 16:52:23.696  4427  4427 I AndroidRuntime: Leaving lock profiling enabled
+12-29 16:52:23.870  4427  4427 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-29 16:52:32.897  4466  4553 I TOUR    : shot ajuda
+12-29 16:52:39.917  4466  4553 I TOUR    : shot estudio
+12-29 16:52:45.631  4466  4553 I TOUR    : shot a-tocar
+12-29 16:52:50.779  4466  4553 I TOUR    : shot projetos
+12-29 16:52:56.967  4466  4553 I TOUR    : shot arrastado
+12-29 16:53:31.057  4466  4553 I TOUR    : shot tres-sons
+12-29 16:53:33.048  4466  4553 I TOUR    : shot pegas
+12-29 16:53:35.508  4466  4553 I TOUR    : shot inicio-encurtado
+12-29 16:53:45.109  4466  4553 I TOUR    : shot tom-e-duracao
+12-29 16:53:49.250  4466  4553 I TOUR    : shot tom-aplicado
+12-29 16:53:53.798  4466  4553 I TOUR    : shot cursor-arrastado
+12-29 16:53:55.471  4466  4553 I TOUR    : shot cursor-no-fim
+12-29 16:53:56.110  4466  4553 I RESULT  : cursor arrastado=0:04.5 fim=0:08.0 inicio=0:00.0
+12-29 16:53:59.246  4466  4553 I TOUR    : shot selecao
+12-29 16:54:02.541  4466  4553 I TOUR    : shot selecao-duplicada
+12-29 16:54:04.254  4466  4553 I TOUR    : shot selecao-apagada
+12-29 16:54:08.239  4466  4553 I TOUR    : shot acerca
+12-29 16:54:10.032  4466  4553 I RESULT  : verificação de atualizações=true
+12-29 16:54:11.210  4466  4553 I TOUR    : shot acerca-verificado
+12-29 16:54:14.122  4466  4553 I TOUR    : shot dividido
+12-29 16:54:16.313  4466  4553 I TOUR    : shot tempo
+12-29 16:54:23.356  4466  4553 I TOUR    : shot exportado
+12-29 16:54:26.600  4466  4553 I TOUR    : shot horizontal
+12-29 16:54:30.095  4427  4427 I AndroidRuntime: VM exiting with result code 0.

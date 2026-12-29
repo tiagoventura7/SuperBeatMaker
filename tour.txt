@@ -1,0 +1,8 @@
+
+com.tiagoventura.superbeatmaker.TourTest:.
+
+Time: 123.17
+
+OK (1 test)
+
+

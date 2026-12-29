@@ -1,0 +1,21 @@
+--------- beginning of main
+12-29 16:54:31.070  6434  6434 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 16:54:31.074  6434  6434 I AndroidRuntime: Using default boot image
+12-29 16:54:31.074  6434  6434 I AndroidRuntime: Leaving lock profiling enabled
+12-29 16:54:31.167  6434  6434 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-29 16:54:41.958  6446  6465 I TOUR    : shot botao-gravar
+12-29 16:54:43.733  6446  6465 I TOUR    : shot gravar
+12-29 16:54:46.916  6446  6465 I TOUR    : shot autorizacao
+12-29 16:54:49.175  6446  6465 I TOUR    : shot contagem
+12-29 16:54:55.830  6446  6465 I TOUR    : shot a-gravar
+12-29 16:54:56.345  6446  6483 I SBM     : take 302080 at=null step=null quiet=true
+12-29 16:54:57.910  6446  6465 I TOUR    : shot revisao
+12-29 16:55:01.115  6446  6465 I TOUR    : shot a-ouvir
+12-29 16:55:04.248  6446  6465 I TOUR    : shot em-os-meus
+12-29 16:55:08.378  6446  6465 I TOUR    : shot voz-na-timeline
+12-29 16:55:13.074  6446  6465 I TOUR    : shot gravar-com-mix
+12-29 16:55:21.978  6446  6465 I TOUR    : shot a-gravar-com-mix
+12-29 16:55:22.759  6446  6482 I SBM     : take 320512 at=-8034.1764646999945 step=0 quiet=true
+12-29 16:55:25.074  6446  6465 I TOUR    : shot revisao-com-mix
+12-29 16:55:27.965  6446  6465 I TOUR    : shot voz-na-mix
+12-29 16:55:29.377  6434  6434 I AndroidRuntime: VM exiting with result code 0.

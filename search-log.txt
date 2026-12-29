@@ -1,0 +1,154 @@
+--------- beginning of main
+12-29 16:55:29.895  6788  6788 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 16:55:29.899  6788  6788 I AndroidRuntime: Using default boot image
+12-29 16:55:29.899  6788  6788 I AndroidRuntime: Leaving lock profiling enabled
+12-29 16:55:29.997  6788  6788 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-29 16:55:45.278  6800  6824 I TOUR    : shot pesquisa-openverse
+12-29 16:56:06.927  6800  6800 I SBM     : wave ok https://freesound.org/people/ispeakwaves/sounds/384935
+12-29 16:56:11.087  6800  6824 I TOUR    : shot escuta-openverse
+12-29 16:56:14.889  6800  6824 I TOUR    : shot a-transferir
+12-29 16:56:18.713  6800  6824 I TOUR    : shot corte-openverse
+12-29 16:56:22.192  6800  6824 I TOUR    : shot a-ouvir
+12-29 16:56:25.432  6800  6824 I TOUR    : shot trecho-na-timeline
+12-29 16:56:34.678  6800  6824 I TOUR    : shot pesquisa-internet-archive
+12-29 16:57:16.299  6800  6824 I TOUR    : shot arquivo-falhou
+12-29 16:57:42.159  6800  6824 I TOUR    : shot pesquisa-soundcloud
+12-29 16:57:46.341  6800  6824 I TOUR    : shot escuta-a-abrir
+12-29 16:57:46.613  6800  6800 W SBM     : listen https://soundcloud.com/washingmachinehead/break-of-the-drum
+12-29 16:57:46.613  6800  6800 W SBM     : com.yausername.youtubedl_android.YoutubeDLException: ERROR: [soundcloud] 1490587480: This video is DRM protected
+12-29 16:57:46.613  6800  6800 W SBM     : 
+12-29 16:57:46.613  6800  6800 W SBM     : 	at com.yausername.youtubedl_android.YoutubeDL.executeImpl(YoutubeDL.kt:253)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at com.yausername.youtubedl_android.YoutubeDL.execute(YoutubeDL.kt:162)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.net.Ytdl.resolve$go(Sources.kt:174)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.net.Ytdl.resolve(Sources.kt:178)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.audio.Stream$play$1.invokeSuspend$lambda$1(Stream.kt:71)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.audio.Stream$play$1.$r8$lambda$TK5yn5s3Qq2L076TkRgoR93OO04(Unknown Source:0)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.audio.Stream$play$1$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at kotlinx.coroutines.InterruptibleKt.runInterruptibleInExpectedContext(Interruptible.kt:48)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at kotlinx.coroutines.InterruptibleKt.access$runInterruptibleInExpectedContext(Interruptible.kt:1)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at kotlinx.coroutines.InterruptibleKt$runInterruptible$2.invokeSuspend(Interruptible.kt:40)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+12-29 16:57:46.613  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+12-29 16:59:25.510  6800  6800 I SBM     : wave ok https://soundcloud.com/anver-1/colonel-bagshot-the-six-day-war-with-a-drum-break
+12-29 17:00:24.970  6800  6800 I SBM     : wave ok https://soundcloud.com/prestoncostin/drum-break-4
+12-29 17:01:20.935  6800  6800 I SBM     : wave ok https://soundcloud.com/hardlineproduction/bio
+12-29 17:01:57.695  6800  6824 I TOUR    : shot escuta-falhou-soundcloud
+12-29 17:02:00.735  6800  6824 I TOUR    : shot a-transferir
+12-29 17:02:03.120  6800  6800 W SBM     : download https://soundcloud.com/washingmachinehead/break-of-the-drum
+12-29 17:02:03.120  6800  6800 W SBM     : com.yausername.youtubedl_android.YoutubeDLException: ERROR: [soundcloud] 1490587480: This video is DRM protected
+12-29 17:02:03.120  6800  6800 W SBM     : 
+12-29 17:02:03.120  6800  6800 W SBM     : 	at com.yausername.youtubedl_android.YoutubeDL.executeImpl(YoutubeDL.kt:253)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at com.yausername.youtubedl_android.YoutubeDL.execute(YoutubeDL.kt:162)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.net.Ytdl.download$go(Sources.kt:188)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.net.Ytdl.download(Sources.kt:192)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.Studio.download$lambda$0(Studio.kt:366)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.Studio.$r8$lambda$OIs6FrnNf4dLaHBu8OZsnLiuo5U(Unknown Source:0)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.Studio$$ExternalSyntheticLambda5.invoke(D8$$SyntheticClass:0)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.Studio$import$3.invokeSuspend$lambda$1(Studio.kt:386)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.Studio$import$3.$r8$lambda$7HauyIYGmmca4nuIa9Ez987GgMM(Unknown Source:0)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.Studio$import$3$$ExternalSyntheticLambda6.invoke(D8$$SyntheticClass:0)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at kotlinx.coroutines.InterruptibleKt.runInterruptibleInExpectedContext(Interruptible.kt:48)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at kotlinx.coroutines.InterruptibleKt.access$runInterruptibleInExpectedContext(Interruptible.kt:1)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at kotlinx.coroutines.InterruptibleKt$runInterruptible$2.invokeSuspend(Interruptible.kt:40)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+12-29 17:02:03.120  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+12-29 17:02:20.135  6800  6824 I TOUR    : shot corte-soundcloud
+12-29 17:02:23.666  6800  6824 I TOUR    : shot a-ouvir
+12-29 17:02:26.791  6800  6824 I TOUR    : shot trecho-na-timeline
+12-29 17:02:37.573  6800  6824 I TOUR    : shot pesquisa-youtube
+12-29 17:02:43.518  6800  6800 W SBM     : listen https://www.youtube.com/watch?v=F4O5yHMQB-A
+12-29 17:02:43.518  6800  6800 W SBM     : com.yausername.youtubedl_android.YoutubeDLException: ERROR: [youtube] F4O5yHMQB-A: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+12-29 17:02:43.518  6800  6800 W SBM     : 
+12-29 17:02:43.518  6800  6800 W SBM     : 	at com.yausername.youtubedl_android.YoutubeDL.executeImpl(YoutubeDL.kt:253)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at com.yausername.youtubedl_android.YoutubeDL.execute(YoutubeDL.kt:162)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.net.Ytdl.resolve$go(Sources.kt:174)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.net.Ytdl.resolve(Sources.kt:178)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.audio.Stream$play$1.invokeSuspend$lambda$1(Stream.kt:71)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.audio.Stream$play$1.$r8$lambda$TK5yn5s3Qq2L076TkRgoR93OO04(Unknown Source:0)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.audio.Stream$play$1$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at kotlinx.coroutines.InterruptibleKt.runInterruptibleInExpectedContext(Interruptible.kt:48)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at kotlinx.coroutines.InterruptibleKt.access$runInterruptibleInExpectedContext(Interruptible.kt:1)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at kotlinx.coroutines.InterruptibleKt$runInterruptible$2.invokeSuspend(Interruptible.kt:40)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+12-29 17:02:43.518  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+12-29 17:03:42.262  6800  6824 I TOUR    : shot escuta-falhou-youtube
+12-29 17:03:45.088  6800  6824 I TOUR    : shot a-transferir
+12-29 17:03:48.073  6800  6800 W SBM     : download https://www.youtube.com/watch?v=F4O5yHMQB-A
+12-29 17:03:48.073  6800  6800 W SBM     : com.yausername.youtubedl_android.YoutubeDLException: ERROR: [youtube] F4O5yHMQB-A: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies
+12-29 17:03:48.073  6800  6800 W SBM     : 
+12-29 17:03:48.073  6800  6800 W SBM     : 	at com.yausername.youtubedl_android.YoutubeDL.executeImpl(YoutubeDL.kt:253)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at com.yausername.youtubedl_android.YoutubeDL.execute(YoutubeDL.kt:162)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.net.Ytdl.download$go(Sources.kt:188)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.net.Ytdl.download(Sources.kt:192)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.Studio.download$lambda$0(Studio.kt:366)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.Studio.$r8$lambda$OIs6FrnNf4dLaHBu8OZsnLiuo5U(Unknown Source:0)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.Studio$$ExternalSyntheticLambda5.invoke(D8$$SyntheticClass:0)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.Studio$import$3.invokeSuspend$lambda$1(Studio.kt:386)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.Studio$import$3.$r8$lambda$7HauyIYGmmca4nuIa9Ez987GgMM(Unknown Source:0)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at com.tiagoventura.superbeatmaker.Studio$import$3$$ExternalSyntheticLambda6.invoke(D8$$SyntheticClass:0)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at kotlinx.coroutines.InterruptibleKt.runInterruptibleInExpectedContext(Interruptible.kt:48)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at kotlinx.coroutines.InterruptibleKt.access$runInterruptibleInExpectedContext(Interruptible.kt:1)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at kotlinx.coroutines.InterruptibleKt$runInterruptible$2.invokeSuspend(Interruptible.kt:40)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+12-29 17:03:48.073  6800  6800 W SBM     : 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+12-29 17:04:07.810  6800  6824 I TOUR    : shot falhou-youtube
+12-29 17:04:25.822  6800  6824 I TOUR    : shot pesquisa-link
+12-29 17:04:36.318  6800  6800 I SBM     : wave ok https://archive.org/details/testmp3testfile
+12-29 17:04:43.093  6800  6824 I TOUR    : shot escuta-link
+12-29 17:04:46.444  6800  6824 I TOUR    : shot a-transferir
+12-29 17:04:47.959  6800  6824 I TOUR    : shot corte-link
+12-29 17:04:51.470  6800  6824 I TOUR    : shot a-ouvir
+12-29 17:04:54.605  6800  6824 I TOUR    : shot trecho-na-timeline
+12-29 17:04:54.605  6800  6824 I TOUR    : Openverse pesquisa=true
+12-29 17:04:54.605  6800  6824 I TOUR    : Openverse escuta=true inicio=19 depois-do-salto=31
+12-29 17:04:54.605  6800  6824 I TOUR    : Openverse transferencia=true
+12-29 17:04:54.605  6800  6824 I TOUR    : Internet Archive pesquisa=true
+12-29 17:04:54.605  6800  6824 I TOUR    : Internet Archive faixas=false
+12-29 17:04:54.605  6800  6824 I TOUR    : SoundCloud pesquisa=true
+12-29 17:04:54.605  6800  6824 I TOUR    : SoundCloud escuta=false
+12-29 17:04:54.605  6800  6824 I TOUR    : SoundCloud transferencia=true
+12-29 17:04:54.605  6800  6824 I TOUR    : YouTube pesquisa=true
+12-29 17:04:54.605  6800  6824 I TOUR    : YouTube escuta=false
+12-29 17:04:54.605  6800  6824 I TOUR    : YouTube transferencia=false
+12-29 17:04:54.605  6800  6824 I TOUR    : Link pesquisa=true
+12-29 17:04:54.605  6800  6824 I TOUR    : Link escuta=true inicio=6 depois-do-salto=9
+12-29 17:04:54.605  6800  6824 I TOUR    : Link transferencia=true
+12-29 17:04:54.619  6800  6824 I RESULT  : Openverse pesquisa=true
+12-29 17:04:54.619  6800  6824 I RESULT  : Openverse escuta=true inicio=19 depois-do-salto=31
+12-29 17:04:54.619  6800  6824 I RESULT  : Openverse transferencia=true
+12-29 17:04:54.619  6800  6824 I RESULT  : Internet Archive pesquisa=true
+12-29 17:04:54.619  6800  6824 I RESULT  : Internet Archive faixas=false
+12-29 17:04:54.619  6800  6824 I RESULT  : SoundCloud pesquisa=true
+12-29 17:04:54.619  6800  6824 I RESULT  : SoundCloud escuta=false
+12-29 17:04:54.619  6800  6824 I RESULT  : SoundCloud transferencia=true
+12-29 17:04:54.619  6800  6824 I RESULT  : YouTube pesquisa=true
+12-29 17:04:54.619  6800  6824 I RESULT  : YouTube escuta=false
+12-29 17:04:54.619  6800  6824 I RESULT  : YouTube transferencia=false
+12-29 17:04:54.619  6800  6824 I RESULT  : Link pesquisa=true
+12-29 17:04:54.619  6800  6824 I RESULT  : Link escuta=true inicio=6 depois-do-salto=9
+12-29 17:04:54.619  6800  6824 I RESULT  : Link transferencia=true
+12-29 17:04:55.921  6788  6788 I AndroidRuntime: VM exiting with result code 0.
